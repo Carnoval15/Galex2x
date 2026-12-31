@@ -21,11 +21,7 @@
   },
   "manifest_version": 3,
   "name": "Galex2x — کلاس ضبط‌شده با سرعت دلخواه",
-  "optional_host_permissions": [
-    "https://*/*",
-    "http://*/*",
-    "<all_urls>"
-  ],
+  "optional_host_permissions": ["https://*/*", "http://*/*", "<all_urls>"],
   "permissions": [
     "tabs",
     "downloads",
@@ -45,13 +41,8 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "https://*/*/output/index.htm*",
-        "http://*/*/output/index.htm*"
-      ],
-      "js": [
-        "lib/deck.js"
-      ],
+      "matches": ["https://*/*/output/index.htm*", "http://*/*/output/index.htm*"],
+      "js": ["lib/deck.js"],
       "all_frames": true,
       "run_at": "document_idle"
     }

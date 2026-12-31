@@ -30,13 +30,16 @@
       'hero.pre': 'کلاس رو',
       'hero.grad': 'با سرعت خودت',
       'hero.post': 'ببین',
-      'hero.lede': 'لینک ضبط Adobe Connect رو بده؛ صدا، اسلایدها و نوشته‌های وایت‌بورد استاد همگام پخش می‌شن و استراحت‌های کلاس خودکار رد می‌شن.',
+      'hero.lede':
+        'لینک ضبط Adobe Connect رو بده؛ صدا، اسلایدها و نوشته‌های وایت‌بورد استاد همگام پخش می‌شن و استراحت‌های کلاس خودکار رد می‌شن.',
       'chip.speed': 'تا ۳ برابر',
       'chip.trim': 'حذف خودکار استراحت',
       'chip.slides': 'اسلاید همگام',
       'chip.offline': 'ذخیرهٔ آفلاین',
       'steps.label': 'مراحل استفاده',
-      'step.n1': '۱', 'step.n2': '۲', 'step.n3': '۳',
+      'step.n1': '۱',
+      'step.n2': '۲',
+      'step.n3': '۳',
       'step1.title': 'لینک یا فایل رو بده',
       'step1.desc': 'لینک ضبط Adobe Connect یا فایل ZIP و Galex.',
       'step2.title': 'اسلایدها آماده می‌شن',
@@ -52,7 +55,8 @@
       'light.label': 'حالت کم‌مصرف',
       'light.sub': 'صدا و اسلاید، بدون اشتراک صفحه',
       'import.file': 'انتخاب فایل ZIP یا Galex',
-      'import.hint': 'لینک ضبط یا فایل ZIP مستقیم · فایل آفلاین Galex2x · یا فایل ZIP رو بکش و همین‌جا رها کن',
+      'import.hint':
+        'لینک ضبط یا فایل ZIP مستقیم · فایل آفلاین Galex2x · یا فایل ZIP رو بکش و همین‌جا رها کن',
 
       'meta.default': 'کلاس ضبط‌شده',
       'meta.share': 'اشتراک صفحه',
@@ -109,7 +113,8 @@
       'save.sizeUnder': 'کمتر از ۰٫۱ مگابایت',
 
       'err.downloadStatus': (s) => 'دانلود کلاس ناموفق بود (' + s + ')',
-      'err.login': 'این ضبط به ورود نیاز داره. اول توی همین مرورگر وارد سامانه شو و دوباره امتحان کن.',
+      'err.login':
+        'این ضبط به ورود نیاز داره. اول توی همین مرورگر وارد سامانه شو و دوباره امتحان کن.',
       'err.serverPage': 'سرور به‌جای فایل ضبط، صفحهٔ وب فرستاد. لینک و دسترسی به کلاس رو بررسی کن',
       'err.http': 'لینک کلاس باید با http یا https شروع بشه',
       'err.permission': 'برای دانلود کلاس، دسترسی به همین سایت رو بده',
@@ -124,9 +129,14 @@
 
       'note.archive': 'پخش مرحله‌ای فعاله. برای ذخیرهٔ کامل کلاس، دانلود آفلاین رو بزن.',
       'note.light': 'حالت کم‌مصرف فعاله. تصویر اشتراک صفحه پخش نمی‌شه.',
-      'note.screenshare': 'این کلاس اشتراک صفحهٔ نمایش داره؛ صفحهٔ استاد هم همگام با صدا نشون داده می‌شه.',
-      'note.captureFailed': (why) => ' اسلایدها گرفته نشدن' + (why ? ' (' + why + ')' : '') + '؛ به‌جاش اسم اسلاید نشون داده می‌شه.',
-      'note.audioError': 'پخش این بخش با مشکل روبه‌رو شد. یک بار دیگر پخش رو بزن یا چند ثانیه جلو/عقب کن.',
+      'note.screenshare':
+        'این کلاس اشتراک صفحهٔ نمایش داره؛ صفحهٔ استاد هم همگام با صدا نشون داده می‌شه.',
+      'note.captureFailed': (why) =>
+        ' اسلایدها گرفته نشدن' +
+        (why ? ' (' + why + ')' : '') +
+        '؛ به‌جاش اسم اسلاید نشون داده می‌شه.',
+      'note.audioError':
+        'پخش این بخش با مشکل روبه‌رو شد. یک بار دیگر پخش رو بزن یا چند ثانیه جلو/عقب کن.',
       'toast.unsupportedFile': 'این فایل پشتیبانی نمی‌شه؛ ZIP یا Galex انتخاب کن.',
 
       'foot.text': 'Galex2x · کلاس ضبط‌شدهٔ Adobe Connect با سرعت دلخواه',
@@ -144,7 +154,8 @@
       'shortcut.jump': 'پرش ۱۵ ثانیه‌ای',
       'shortcut.esc': 'بستن پنجرهٔ تنظیمات',
       'about.version': (v) => 'نسخهٔ ' + v,
-      'about.text': 'صدا، اسلاید و وایت‌بورد استاد، همگام با کلاس ضبط‌شده؛ بدون سرور و کاملاً روی همین مرورگر.',
+      'about.text':
+        'صدا، اسلاید و وایت‌بورد استاد، همگام با کلاس ضبط‌شده؛ بدون سرور و کاملاً روی همین مرورگر.',
 
       'err.deckNotReady': 'ارائه آماده نشد',
       'err.slideImage': 'تصویر اسلاید آماده نشد',
@@ -183,13 +194,16 @@
       'hero.pre': 'Watch your class',
       'hero.grad': 'at your own speed',
       'hero.post': '',
-      'hero.lede': "Paste an Adobe Connect recording link; audio, slides and the instructor's whiteboard notes play in sync, and class breaks are skipped automatically.",
+      'hero.lede':
+        "Paste an Adobe Connect recording link; audio, slides and the instructor's whiteboard notes play in sync, and class breaks are skipped automatically.",
       'chip.speed': 'Up to 3×',
       'chip.trim': 'Auto-skip breaks',
       'chip.slides': 'Synced slides',
       'chip.offline': 'Offline save',
       'steps.label': 'How it works',
-      'step.n1': '1', 'step.n2': '2', 'step.n3': '3',
+      'step.n1': '1',
+      'step.n2': '2',
+      'step.n3': '3',
       'step1.title': 'Provide a link or file',
       'step1.desc': 'An Adobe Connect recording link, or a ZIP / Galex file.',
       'step2.title': 'Slides get ready',
@@ -205,7 +219,8 @@
       'light.label': 'Low-data mode',
       'light.sub': 'Audio and slides, no screen share',
       'import.file': 'Choose a ZIP or Galex file',
-      'import.hint': 'Recording link or direct ZIP · Galex2x offline file · or drag and drop a ZIP here',
+      'import.hint':
+        'Recording link or direct ZIP · Galex2x offline file · or drag and drop a ZIP here',
 
       'meta.default': 'Recorded class',
       'meta.share': 'Screen share',
@@ -232,7 +247,8 @@
       'msg.lightProgress': (r, t) => 'Low-data mode · ' + r + ' of ' + t + ' MB',
       'msg.preparingStream': 'Preparing playback…',
       'msg.preparingClass': 'Preparing the class…',
-      'msg.fetchProgress': (g, t) => 'Downloading the class from the university server… ' + g + ' of ' + t + ' MB',
+      'msg.fetchProgress': (g, t) =>
+        'Downloading the class from the university server… ' + g + ' of ' + t + ' MB',
       'prep.ready': (r, n) => 'Prepared: ' + r + ' of ' + n + ' parts',
       'unit.percent': (n) => n + '%',
 
@@ -262,11 +278,14 @@
       'save.sizeUnder': 'less than 0.1 MB',
 
       'err.downloadStatus': (s) => 'Class download failed (' + s + ')',
-      'err.login': 'This recording requires sign-in. Sign in to the system in this browser first, then try again.',
-      'err.serverPage': 'The server sent a web page instead of the recording. Check the link and your access to the class.',
+      'err.login':
+        'This recording requires sign-in. Sign in to the system in this browser first, then try again.',
+      'err.serverPage':
+        'The server sent a web page instead of the recording. Check the link and your access to the class.',
       'err.http': 'The class link must start with http or https.',
       'err.permission': 'Allow access to this site to download the class.',
-      'err.noAudio': 'No audio was found in this recording; are you sure the link is a recorded class?',
+      'err.noAudio':
+        'No audio was found in this recording; are you sure the link is a recorded class?',
       'err.firstLink': 'Paste the class link first.',
       'err.failedWith': (m) => 'Failed: ' + m,
       'err.network': 'Could not connect to the server. Check your connection or the class link.',
@@ -277,9 +296,14 @@
 
       'note.archive': 'Staged playback is active. Use Save offline to store the full class.',
       'note.light': 'Low-data mode is active. Screen share video is not played.',
-      'note.screenshare': "This class includes screen sharing; the instructor's screen is shown in sync with the audio.",
-      'note.captureFailed': (why) => 'Slides could not be captured' + (why ? ' (' + why + ')' : '') + '; the slide name is shown instead.',
-      'note.audioError': 'Playback of this part failed. Press play again or jump a few seconds forward/back.',
+      'note.screenshare':
+        "This class includes screen sharing; the instructor's screen is shown in sync with the audio.",
+      'note.captureFailed': (why) =>
+        'Slides could not be captured' +
+        (why ? ' (' + why + ')' : '') +
+        '; the slide name is shown instead.',
+      'note.audioError':
+        'Playback of this part failed. Press play again or jump a few seconds forward/back.',
       'toast.unsupportedFile': 'This file type is not supported; choose a ZIP or Galex file.',
 
       'foot.text': 'Galex2x · Adobe Connect recordings at your own speed',
@@ -297,7 +321,8 @@
       'shortcut.jump': '15-second jump',
       'shortcut.esc': 'Close the settings window',
       'about.version': (v) => 'Version ' + v,
-      'about.text': "Audio, slides and the instructor's whiteboard, synced with the recording — no server, entirely in your browser.",
+      'about.text':
+        "Audio, slides and the instructor's whiteboard, synced with the recording — no server, entirely in your browser.",
 
       'err.deckNotReady': 'The presentation is not ready.',
       'err.slideImage': 'The slide image could not be prepared.',
@@ -316,7 +341,9 @@
   try {
     const saved = localStorage.getItem(KEY);
     if (saved === 'fa' || saved === 'en') lang = saved;
-  } catch (e) { /* storage unavailable */ }
+  } catch (e) {
+    /* storage unavailable */
+  }
 
   function lookup(key) {
     return (M[lang] && M[lang][key]) != null ? M[lang][key] : M.fa[key];
@@ -359,17 +386,30 @@
     if (value !== 'fa' && value !== 'en') return;
     lang = value;
     if (persist) {
-      try { localStorage.setItem(KEY, value); } catch (e) { /* ignore */ }
+      try {
+        localStorage.setItem(KEY, value);
+      } catch (e) {
+        /* ignore */
+      }
       if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-        try { chrome.storage.local.set({ lang: value }).catch(() => {}); } catch (e) { /* ignore */ }
+        try {
+          chrome.storage.local.set({ lang: value }).catch(() => {});
+        } catch (e) {
+          /* ignore */
+        }
       }
     }
     apply();
   }
 
   window.GalexI18n = {
-    t, num, apply, setLang,
-    get lang() { return lang; },
+    t,
+    num,
+    apply,
+    setLang,
+    get lang() {
+      return lang;
+    },
     messages: M,
   };
   apply();

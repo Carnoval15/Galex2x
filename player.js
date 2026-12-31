@@ -2,8 +2,14 @@ import { MediaStreamReader } from './lib/stream.js';
 import { packClass, unpackClass, classSize } from './lib/offline.js';
 import { unzip, fetchLightRecording, openStreamRecording } from './lib/unzip.js';
 import {
-  parseRecording, buildSnapshots, stateAt, keepIntervals,
-  trimToOrig, origToTrim, trimmedDuration, drawShapes,
+  parseRecording,
+  buildSnapshots,
+  stateAt,
+  keepIntervals,
+  trimToOrig,
+  origToTrim,
+  trimmedDuration,
+  drawShapes,
 } from './lib/connect.js';
 
 const $ = (id) => document.getElementById(id);
@@ -14,7 +20,10 @@ const bridgeCbs = new Map();
 let bridgeSeq = 0;
 window.__galexCb = (id, value) => {
   const cb = bridgeCbs.get(id);
-  if (cb) { bridgeCbs.delete(id); cb(value); }
+  if (cb) {
+    bridgeCbs.delete(id);
+    cb(value);
+  }
 };
 function bridgeCall(fn, ...args) {
   return new Promise((resolve) => {
@@ -27,14 +36,29 @@ let CHUNK = 240; // seconds of (trimmed) timeline per audio chunk
 const SPEEDS = [1, 1.25, 1.5, 2, 2.5, 3];
 
 const S = {
-  info: null, snaps: [], iv: [], dur: 0, title: '', host: '',
+  info: null,
+  snaps: [],
+  iv: [],
+  dur: 0,
+  title: '',
+  host: '',
   slideImgs: {}, // ct -> {slideIndex: dataUrl}
   captureLog: [],
-  speed: 1, trim: true, playing: false,
-  chunk: -1, chunks: new Map(), gen: 0, wantTime: null,
-  worker: null, workerReady: false, workerBusy: false, queue: [], lastVisualKey: '',
+  speed: 1,
+  trim: true,
+  playing: false,
+  chunk: -1,
+  chunks: new Map(),
+  gen: 0,
+  wantTime: null,
+  worker: null,
+  workerReady: false,
+  workerBusy: false,
+  queue: [],
+  lastVisualKey: '',
   deck: { ct: null, slide: -1, frameId: null, ready: false },
-  frames: new Map(), framesAsked: new Set(),
+  frames: new Map(),
+  framesAsked: new Set(),
 };
 window.__galex = S;
 S._test = { captureAllSlides: () => captureAllSlides(), startFromUrl };
@@ -114,8 +138,12 @@ function progress(frac) {
 }
 const fmt = (s) => {
   s = Math.max(0, Math.floor(s));
-  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
-  return (h ? h + ':' : '') + String(m).padStart(h ? 2 : 1, '0') + ':' + String(ss).padStart(2, '0');
+  const h = Math.floor(s / 3600),
+    m = Math.floor((s % 3600) / 60),
+    ss = s % 60;
+  return (
+    (h ? h + ':' : '') + String(m).padStart(h ? 2 : 1, '0') + ':' + String(ss).padStart(2, '0')
+  );
 };
 
 // ------------------------------------------------------------------ loading
@@ -135,17 +163,20 @@ async function fetchZip(url) {
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    parts.push(value); got += value.length;
+    parts.push(value);
+    got += value.length;
     if (total) {
-      setStatus('msg.fetchProgress', false,
-        (got / 1e6).toFixed(0), (total / 1e6).toFixed(0));
+      setStatus('msg.fetchProgress', false, (got / 1e6).toFixed(0), (total / 1e6).toFixed(0));
       progress(got / total);
     }
   }
   progress(null);
   const buf = new Uint8Array(got);
   let off = 0;
-  for (const p of parts) { buf.set(p, off); off += p.length; }
+  for (const p of parts) {
+    buf.set(p, off);
+    off += p.length;
+  }
   return buf.buffer;
 }
 
@@ -158,8 +189,7 @@ function recordingUrls(raw) {
   const zip = new URL(url);
   const direct = /\.zip$/i.test(url.pathname);
   if (!direct) {
-    url.pathname = url.pathname.replace(/\/output\/index\.html?\/?$/i, '/')
-      .replace(/\/*$/, '/');
+    url.pathname = url.pathname.replace(/\/output\/index\.html?\/?$/i, '/').replace(/\/*$/, '/');
     zip.pathname = url.pathname + 'output/output.zip';
     zip.searchParams.set('download', 'zip');
   }
@@ -181,16 +211,21 @@ async function startFromUrl(raw) {
     const page = direct ? '' : await (await fetch(url, { credentials: 'include' })).text();
     const m = page.match(/<title>(.*?)<\/title>/s);
     if (m) {
-      S.title = new DOMParser().parseFromString('<title>' + m[1] + '</title>', 'text/html')
-        .title.replace(/\s+/g, ' ').trim();
-      try { S.title = decodeURIComponent(S.title); } catch (e) { /* keep raw */ }
+      S.title = new DOMParser()
+        .parseFromString('<title>' + m[1] + '</title>', 'text/html')
+        .title.replace(/\s+/g, ' ')
+        .trim();
+      try {
+        S.title = decodeURIComponent(S.title);
+      } catch (e) {
+        /* keep raw */
+      }
     }
   } catch (e) {}
   if ($('light').checked) {
     setStatus('msg.checkingLight');
     const files = await fetchLightRecording(zip, (received, total) => {
-      setStatus('msg.lightProgress', false,
-        (received / 1e6).toFixed(1), (total / 1e6).toFixed(1));
+      setStatus('msg.lightProgress', false, (received / 1e6).toFixed(1), (total / 1e6).toFixed(1));
       progress(received / total);
     });
     progress(null);
@@ -201,8 +236,12 @@ async function startFromUrl(raw) {
     try {
       archive = await openStreamRecording(zip, (got, total) => progress(got / total));
       const info = parseRecording(archive.files, archive.media);
-      if (!info.audio.length || !info.audio.every(a => a.dur > 0) ||
-          !info.screenshare.every(a => a.dur > 0)) archive = null;
+      if (
+        !info.audio.length ||
+        !info.audio.every((a) => a.dur > 0) ||
+        !info.screenshare.every((a) => a.dur > 0)
+      )
+        archive = null;
       else archive.info = info;
     } catch {
       // Older Connect servers can only return the whole ZIP.
@@ -222,17 +261,20 @@ async function startFromFiles(files, light = false, offline = false, archive = n
   S.info = archive?.info || parseRecording(files);
   S.archive = archive;
   CHUNK = archive ? 30 : 240;
-  if (!S.info.audio.length)
-    throw new Error(tr('err.noAudio'));
+  if (!S.info.audio.length) throw new Error(tr('err.noAudio'));
   if (!S.title) S.title = tr('meta.default');
   S.snaps = buildSnapshots(S.info);
   S.light = light;
   S.offline = offline;
   S.savedFiles = new Map();
-  const media = new Set([...S.info.audio, ...S.info.screenshare].map(item => item.bytes));
+  const media = new Set([...S.info.audio, ...S.info.screenshare].map((item) => item.bytes));
   for (const [name, bytes] of files) {
-    if (/(?:^|\/)(?:indexstream|mainstream|ftcontent.*)\.xml$/i.test(name) ||
-        media.has(bytes) || /\.pdf$/i.test(name) || name.startsWith('galex/'))
+    if (
+      /(?:^|\/)(?:indexstream|mainstream|ftcontent.*)\.xml$/i.test(name) ||
+      media.has(bytes) ||
+      /\.pdf$/i.test(name) ||
+      name.startsWith('galex/')
+    )
       S.savedFiles.set(name, new Blob([bytes]));
   }
   for (const [ct, doc] of Object.entries(S.info.docs)) {
@@ -266,9 +308,13 @@ async function startFromFiles(files, light = false, offline = false, archive = n
   setConnState('ready', 'conn.ready');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   // live animated deck inside the player when possible: no capture pass
-  S.liveDeck = IS_EXT && !!S.host &&
-    Object.values(S.info.docs).some((d) => d.presenterPath);
-  if (offline || S.liveDeck || Object.values(S.info.docs).some(d => d.pdf) || !Object.keys(S.info.docs).length) {
+  S.liveDeck = IS_EXT && !!S.host && Object.values(S.info.docs).some((d) => d.presenterPath);
+  if (
+    offline ||
+    S.liveDeck ||
+    Object.values(S.info.docs).some((d) => d.pdf) ||
+    !Object.keys(S.info.docs).length
+  ) {
     S.lastVisualKey = '';
     playAt(0, true);
     return;
@@ -278,8 +324,7 @@ async function startFromFiles(files, light = false, offline = false, archive = n
   await captureAllSlides().catch((e) => {
     S.captureLog.push(e.message);
   });
-  const got = Object.values(S.slideImgs)
-    .reduce((n, d) => n + Object.keys(d).length, 0);
+  const got = Object.values(S.slideImgs).reduce((n, d) => n + Object.keys(d).length, 0);
   if (!got && S.host && Object.keys(S.info.docs).length) {
     const why = [...new Set(S.captureLog)].slice(0, 2).join(' | ');
     if (IS_EXT) {
@@ -320,7 +365,8 @@ function setupTimeline() {
   for (const c of S.chunks.values()) if (c.url) URL.revokeObjectURL(c.url);
   S.chunks.clear();
   S.queue = [];
-  for (const frames of S.frames.values()) for (const frame of frames) URL.revokeObjectURL(frame.url);
+  for (const frames of S.frames.values())
+    for (const frame of frames) URL.revokeObjectURL(frame.url);
   S.frames.clear();
   S.framesAsked.clear();
   S.chunk = -1;
@@ -341,8 +387,7 @@ function initWorker() {
       S.workerReady = true;
       queueChunks();
       pumpQueue();
-    }
-    else if (m.type === 'chunk') {
+    } else if (m.type === 'chunk') {
       S.workerBusy = false;
       const c = S.chunks.get(m.id);
       if (c && c.gen === S.gen && m.gen === S.gen) {
@@ -350,42 +395,60 @@ function initWorker() {
         c.url = URL.createObjectURL(new Blob([m.bytes], { type: 'audio/ogg' }));
         updatePrep();
         if (S.wantTime != null && Math.floor(S.wantTime / CHUNK) === m.id) {
-          const t = S.wantTime; S.wantTime = null;
+          const t = S.wantTime;
+          S.wantTime = null;
           playAt(t, S.playing);
         }
       }
       pumpQueue();
     } else if (m.type === 'frames') {
       if (m.gen !== S.gen) return;
-      S.frames.set(m.id, m.frames.map((f) => ({
-        t: f.t,
-        url: URL.createObjectURL(new Blob([f.bytes], { type: 'image/jpeg' })),
-      })));
+      S.frames.set(
+        m.id,
+        m.frames.map((f) => ({
+          t: f.t,
+          url: URL.createObjectURL(new Blob([f.bytes], { type: 'image/jpeg' })),
+        })),
+      );
       S.lastVisualKey = '';
     } else if (m.type === 'error') {
       console.error('worker', m);
       S.workerBusy = false;
-      if (m.id >= 0) { const c = S.chunks.get(m.id); if (c) c.status = 'error'; }
+      if (m.id >= 0) {
+        const c = S.chunks.get(m.id);
+        if (c) c.status = 'error';
+      }
       pumpQueue();
     }
   };
   const media = [...S.info.audio, ...S.info.screenshare];
   if (S.archive) {
-    S.readers = new Map(media.map(item => [item.name,
-      new MediaStreamReader(S.archive, item.entry, S.worker, S.savedFiles)]));
+    S.readers = new Map(
+      media.map((item) => [
+        item.name,
+        new MediaStreamReader(S.archive, item.entry, S.worker, S.savedFiles),
+      ]),
+    );
   }
-  const files = media.filter(item => item.bytes)
+  const files = media
+    .filter((item) => item.bytes)
     .map((a) => ({ name: a.name, bytes: a.bytes.buffer }));
-  S.worker.postMessage({ type: 'init', files }, files.map((f) => f.bytes));
+  S.worker.postMessage(
+    { type: 'init', files },
+    files.map((f) => f.bytes),
+  );
 }
 
 function chunkParts(id, list = S.info.audio) {
-  const t0 = id * CHUNK, t1 = Math.min(S.dur, t0 + CHUNK);
+  const t0 = id * CHUNK,
+    t1 = Math.min(S.dur, t0 + CHUNK);
   const parts = [];
   for (const a of list) {
     // overlap of this audio segment with the chunk, in original time
-    const o0 = trimToOrig(S.iv, t0), o1 = trimToOrig(S.iv, t1);
-    const s = Math.max(a.start, o0), e = Math.min(a.start + a.dur, o1);
+    const o0 = trimToOrig(S.iv, t0),
+      o1 = trimToOrig(S.iv, t1);
+    const s = Math.max(a.start, o0),
+      e = Math.min(a.start + a.dur, o1);
     if (e - s < 0.05) continue;
     // delay inside chunk: trimmed position of s relative to chunk start,
     // but only if s is inside a kept interval
@@ -409,7 +472,8 @@ function requestChunk(id, priority = false) {
   }
   c = { status: 'queued', gen: S.gen, url: null };
   S.chunks.set(id, c);
-  if (priority) S.queue.unshift(id); else S.queue.push(id);
+  if (priority) S.queue.unshift(id);
+  else S.queue.push(id);
   pumpQueue();
 }
 
@@ -427,7 +491,9 @@ async function pumpQueue() {
     const screens = chunkParts(id, S.info.screenshare).parts;
     if (S.archive) {
       try {
-        await Promise.all([...parts, ...screens].map(p => S.readers.get(p.file).ensure(p.ss + p.t)));
+        await Promise.all(
+          [...parts, ...screens].map((p) => S.readers.get(p.file).ensure(p.ss + p.t)),
+        );
       } catch (error) {
         c.status = 'error';
         S.workerBusy = false;
@@ -462,7 +528,9 @@ function queueChunks(from = 0) {
 
 function updatePrep() {
   const n = Math.ceil(S.dur / CHUNK);
-  const ready = [...S.chunks.values()].filter((c) => c.gen === S.gen && c.status === 'ready').length;
+  const ready = [...S.chunks.values()].filter(
+    (c) => c.gen === S.gen && c.status === 'ready',
+  ).length;
   $('prep').textContent = n ? tr('prep.ready', ready, n) : '';
   updateBuffered();
 }
@@ -480,7 +548,8 @@ function usedSlides() {
 function presenterDriver(slides, label, strings) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const overlay = document.createElement('div');
-  overlay.style.cssText = 'position:fixed;inset:auto 16px 16px auto;z-index:99999;background:#16161c;color:#f0c85a;' +
+  overlay.style.cssText =
+    'position:fixed;inset:auto 16px 16px auto;z-index:99999;background:#16161c;color:#f0c85a;' +
     'padding:12px 18px;border-radius:12px;font:16px Tahoma;direction:rtl;box-shadow:0 4px 24px rgba(0,0,0,.4)';
   overlay.textContent = strings.prep.replace('{label}', label);
   document.body.appendChild(overlay);
@@ -488,40 +557,51 @@ function presenterDriver(slides, label, strings) {
   (async () => {
     // dismiss the "run from a webserver" dialog if it appears
     for (let i = 0; i < 20; i++) {
-      const ok = [...document.querySelectorAll('button,div,span,a')]
-        .find((e) => e.children.length === 0 && e.textContent.trim() === 'Ok');
-      if (ok) { ok.click(); await sleep(600); continue; }
+      const ok = [...document.querySelectorAll('button,div,span,a')].find(
+        (e) => e.children.length === 0 && e.textContent.trim() === 'Ok',
+      );
+      if (ok) {
+        ok.click();
+        await sleep(600);
+        continue;
+      }
       if (document.querySelector('#outlinelist li')) break;
       await sleep(500);
     }
     await sleep(1500);
     const items = document.querySelectorAll('#outlinelist li');
-    const durations = [...document.querySelectorAll('.outline_row_duration_text_style')]
-      .map((e) => {
+    const durations = [...document.querySelectorAll('.outline_row_duration_text_style')].map(
+      (e) => {
         const p = e.textContent.trim().split(':').map(Number);
         return p.length === 2 ? p[0] * 60 + p[1] : 5;
-      });
+      },
+    );
     const cv = document.getElementById('id_contentview');
     const r = cv ? cv.getBoundingClientRect() : { x: 0, y: 98, width: 1011, height: 569 };
-    await send({ type: 'galex-hello', rect: { x: r.x, y: r.y, width: r.width, height: r.height },
-                 dpr: window.devicePixelRatio || 1, count: items.length });
+    await send({
+      type: 'galex-hello',
+      rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+      dpr: window.devicePixelRatio || 1,
+      count: items.length,
+    });
     // pause auto-play, otherwise the deck advances on its own while we
     // click through builds and we capture the wrong slide
     const pauseDeck = () => {
       if (!cv) return;
       const cr = cv.getBoundingClientRect();
-      const x = cr.x + 25 * cr.width / 1011;
-      const y = cr.bottom + 23 * cr.width / 1011;
+      const x = cr.x + (25 * cr.width) / 1011;
+      const y = cr.bottom + (23 * cr.width) / 1011;
       const el = document.elementFromPoint(x, y);
-      if (el) el.dispatchEvent(new MouseEvent('click',
-        { bubbles: true, clientX: x, clientY: y }));
+      if (el) el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
     };
     // NOTE: pausing stops build animations too, so we only pause after
     // builds are clicked through, right before compositing
     for (let k = 0; k < slides.length; k++) {
       const i = slides[k];
       overlay.textContent = strings.slide
-        .replace('{i}', k + 1).replace('{n}', slides.length).replace('{label}', label);
+        .replace('{i}', k + 1)
+        .replace('{n}', slides.length)
+        .replace('{label}', label);
       if (items[i]) items[i].click();
       await sleep(1800);
       // slide builds appear on click, not just with time: click through
@@ -533,8 +613,8 @@ function presenterDriver(slides, label, strings) {
       const hiddenCount = () => {
         const it = document.querySelector('.pr-PptxSlideItem');
         if (!it) return 0;
-        return [...it.querySelectorAll('canvas')]
-          .filter((c) => getComputedStyle(c).opacity === '0').length;
+        return [...it.querySelectorAll('canvas')].filter((c) => getComputedStyle(c).opacity === '0')
+          .length;
       };
       const visibleCount = () => {
         const it = document.querySelector('.pr-PptxSlideItem');
@@ -546,7 +626,8 @@ function presenterDriver(slides, label, strings) {
       };
       if (cv) {
         // wait for the slide transition to settle before recording identity
-        let lastId = itemId(), stable = 0;
+        let lastId = itemId(),
+          stable = 0;
         for (let n = 0; n < 12 && stable < 3; n++) {
           await sleep(500);
           const id = itemId();
@@ -554,7 +635,9 @@ function presenterDriver(slides, label, strings) {
           lastId = id;
         }
         const baseId = itemId();
-        let clicks = 0, lastVis = visibleCount(), stalls = 0;
+        let clicks = 0,
+          lastVis = visibleCount(),
+          stalls = 0;
         for (let n = 0; n < 40 && hiddenCount() > 0 && stalls < 2; n++) {
           cv.click();
           clicks++;
@@ -579,15 +662,20 @@ function presenterDriver(slides, label, strings) {
       await sleep(300);
       // composite the slide's canvases right here: captureVisibleTab would
       // need the scary <all_urls> permission, this needs none
-      let dataUrl = null, shotError = '';
+      let dataUrl = null,
+        shotError = '';
       try {
-        const cr = (document.getElementById('id_contentview') || document.body)
-          .getBoundingClientRect();
-        const W = 1280, H = Math.round(1280 * cr.height / cr.width);
+        const cr = (
+          document.getElementById('id_contentview') || document.body
+        ).getBoundingClientRect();
+        const W = 1280,
+          H = Math.round((1280 * cr.height) / cr.width);
         const out = document.createElement('canvas');
-        out.width = W; out.height = H;
+        out.width = W;
+        out.height = H;
         const ctx = out.getContext('2d');
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, W, H);
         // every visible layer in the content view, not just the first
         // slide item: some slides split content across several items and
         // taking only the first dropped pieces of the slide
@@ -595,8 +683,8 @@ function presenterDriver(slides, label, strings) {
         const visible = (el) => {
           for (let n = el; n && n !== root.parentElement; n = n.parentElement) {
             const st = getComputedStyle(n);
-            if (st.opacity === '0' || st.visibility === 'hidden' ||
-                st.display === 'none') return false;
+            if (st.opacity === '0' || st.visibility === 'hidden' || st.display === 'none')
+              return false;
           }
           return true;
         };
@@ -604,26 +692,35 @@ function presenterDriver(slides, label, strings) {
           const r = el.getBoundingClientRect();
           const st = getComputedStyle(el);
           if (r.width < 1 || r.height < 1 || !visible(el)) continue;
-          if (r.right < cr.x || r.bottom < cr.y ||
-              r.x > cr.x + cr.width || r.y > cr.y + cr.height) continue;
+          if (r.right < cr.x || r.bottom < cr.y || r.x > cr.x + cr.width || r.y > cr.y + cr.height)
+            continue;
           ctx.globalAlpha = parseFloat(st.opacity) || 1;
           try {
-            ctx.drawImage(el, (r.x - cr.x) / cr.width * W, (r.y - cr.y) / cr.height * H,
-              r.width / cr.width * W, r.height / cr.height * H);
-          } catch (e) { /* skip one element */ }
+            ctx.drawImage(
+              el,
+              ((r.x - cr.x) / cr.width) * W,
+              ((r.y - cr.y) / cr.height) * H,
+              (r.width / cr.width) * W,
+              (r.height / cr.height) * H,
+            );
+          } catch (e) {
+            /* skip one element */
+          }
         }
         dataUrl = out.toDataURL('image/jpeg', 0.88);
-      } catch (e) { dataUrl = null; shotError = String(e && e.message || e); }
+      } catch (e) {
+        dataUrl = null;
+        shotError = String((e && e.message) || e);
+      }
       overlay.style.display = 'none';
       await sleep(120);
-      await send({ type: 'galex-shot', slide: i, dataUrl, shotError,
-                   items: items.length });
+      await send({ type: 'galex-shot', slide: i, dataUrl, shotError, items: items.length });
       overlay.style.display = '';
       pauseDeck(); // resume for the next slide's builds
     }
     overlay.textContent = strings.done;
     await send({ type: 'galex-done' });
-  })().catch((e) => send({ type: 'galex-done', error: String(e && e.message || e) }));
+  })().catch((e) => send({ type: 'galex-done', error: String((e && e.message) || e) }));
 }
 
 async function captureDocSlides(ct, slides) {
@@ -641,32 +738,37 @@ async function captureDocSlides(ct, slides) {
       window.__galexCapture = (cid, slide, dataUrl) => {
         if (cid === id) S.slideImgs[ct][slide] = dataUrl;
       };
-      bridgeCbs.set(id, (err) => err ? reject(new Error(err)) : resolve());
+      bridgeCbs.set(id, (err) => (err ? reject(new Error(err)) : resolve()));
       ANDROID.captureSlides(presenterUrl, JSON.stringify(slides), doc.name, id);
     });
     return;
   }
   // presenter page URL straight from the recording metadata; no fetch
   // (a fetch here was failing on Amin's machine before any tab opened)
-  const presenterUrl = doc.presenterPath
-    ? S.host + doc.presenterPath
-    : `${S.host}/${doc.slug}/`;
+  const presenterUrl = doc.presenterPath ? S.host + doc.presenterPath : `${S.host}/${doc.slug}/`;
   const tab = await chrome.tabs.create({ url: presenterUrl, active: true });
   S.slideImgs[ct] = S.slideImgs[ct] || {};
   try {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error(tr('err.slideTimeout'))), 10 * 60 * 1000);
-      let rect = null, dpr = 1;
+      let rect = null,
+        dpr = 1;
       const listener = async (msg, sender, sendResponse) => {
         if (!sender.tab || sender.tab.id !== tab.id) return;
-        if (msg.type === 'galex-hello') { rect = msg.rect; dpr = msg.dpr; sendResponse({ ok: true }); }
-        else if (msg.type === 'galex-shot') {
+        if (msg.type === 'galex-hello') {
+          rect = msg.rect;
+          dpr = msg.dpr;
+          sendResponse({ ok: true });
+        } else if (msg.type === 'galex-shot') {
           if (msg.shotError) S.captureLog.push(tr('log.shot', msg.shotError));
           if (!msg.items) S.captureLog.push(tr('log.noOutline'));
           // screenshot first: pixel-perfect, embedded videos included.
           // composite is only the fallback when permission was denied
           try {
-            const shot = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'jpeg', quality: 90 });
+            const shot = await chrome.tabs.captureVisibleTab(tab.windowId, {
+              format: 'jpeg',
+              quality: 90,
+            });
             S.slideImgs[ct][msg.slide] = await cropShot(shot, rect, dpr);
           } catch (e) {
             if (msg.dataUrl) S.slideImgs[ct][msg.slide] = msg.dataUrl;
@@ -676,7 +778,8 @@ async function captureDocSlides(ct, slides) {
         } else if (msg.type === 'galex-done') {
           clearTimeout(timer);
           chrome.runtime.onMessage.removeListener(listener);
-          if (msg.error) reject(new Error(msg.error)); else resolve();
+          if (msg.error) reject(new Error(msg.error));
+          else resolve();
         }
       };
       chrome.runtime.onMessage.addListener(listener);
@@ -685,15 +788,24 @@ async function captureDocSlides(ct, slides) {
       const inject = () => {
         if (injected) return;
         injected = true;
-        chrome.scripting.executeScript({
-          target: { tabId: tab.id },
-          func: presenterDriver,
-          args: [slides, doc.name, {
-            prep: tr('presenter.prep'),
-            slide: tr('presenter.slide'),
-            done: tr('presenter.done'),
-          }],
-        }).catch((e) => { clearTimeout(timer); reject(e); });
+        chrome.scripting
+          .executeScript({
+            target: { tabId: tab.id },
+            func: presenterDriver,
+            args: [
+              slides,
+              doc.name,
+              {
+                prep: tr('presenter.prep'),
+                slide: tr('presenter.slide'),
+                done: tr('presenter.done'),
+              },
+            ],
+          })
+          .catch((e) => {
+            clearTimeout(timer);
+            reject(e);
+          });
       };
       const onUpdated = (tabId, info) => {
         if (tabId === tab.id && info.status === 'complete') {
@@ -702,9 +814,12 @@ async function captureDocSlides(ct, slides) {
         }
       };
       chrome.tabs.onUpdated.addListener(onUpdated);
-      chrome.tabs.get(tab.id).then((t) => {
-        if (t.status === 'complete') inject();
-      }).catch(() => {});
+      chrome.tabs
+        .get(tab.id)
+        .then((t) => {
+          if (t.status === 'complete') inject();
+        })
+        .catch(() => {});
     });
   } finally {
     chrome.tabs.remove(tab.id).catch(() => {});
@@ -714,11 +829,13 @@ async function captureDocSlides(ct, slides) {
 async function cropShot(dataUrl, rect, dpr) {
   if (!rect) return dataUrl;
   const img = await createImageBitmap(await (await fetch(dataUrl)).blob());
-  const sx = rect.x * dpr, sy = rect.y * dpr;
+  const sx = rect.x * dpr,
+    sy = rect.y * dpr;
   const sw = Math.min(rect.width * dpr, img.width - sx);
   const sh = Math.min(rect.height * dpr, img.height - sy);
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(sw); canvas.height = Math.round(sh);
+  canvas.width = Math.round(sw);
+  canvas.height = Math.round(sh);
   canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', 0.88);
 }
@@ -733,7 +850,8 @@ async function captureAllSlides() {
 
 // ------------------------------------------------------- live animated deck
 function fitDeck() {
-  const stage = $('stage'), deck = $('deck');
+  const stage = $('stage'),
+    deck = $('deck');
   const scale = stage.clientWidth / 1011;
   deck.style.width = '1280px';
   deck.style.height = '800px';
@@ -752,7 +870,7 @@ function setStageRatio(ratio, numeric) {
 async function setupDeck(ct, slide) {
   const doc = S.info.docs[ct];
   clearTimeout(S.deck.timeout);
-  const state = S.deck = { ct, slide, frameId: null, ready: false, attempt: 0 };
+  const state = (S.deck = { ct, slide, frameId: null, ready: false, attempt: 0 });
   const deck = $('deck');
   deck.hidden = false;
   setStageRatio('1011 / 569', 1011 / 569);
@@ -768,10 +886,12 @@ async function setupDeck(ct, slide) {
   state.tabId = tab.id;
   deck.onload = () => {
     if (S.deck !== state || state.ready) return;
-    chrome.scripting.executeScript({
-      target: { tabId: tab.id, allFrames: true },
-      files: ['lib/deck.js'],
-    }).catch(() => {});
+    chrome.scripting
+      .executeScript({
+        target: { tabId: tab.id, allFrames: true },
+        files: ['lib/deck.js'],
+      })
+      .catch(() => {});
   };
   const load = () => {
     if (S.deck !== state) return;
@@ -805,14 +925,20 @@ if (IS_EXT) {
       // Connect redirects /_a7/<slug>/output to /<slug>/output.
       const expected = new URL($('deck').src);
       const actual = new URL(sender.url);
-      if (expected.origin !== actual.origin ||
-          expected.pathname.replace(/^\/_a\d+\//, '/') !== actual.pathname.replace(/^\/_a\d+\//, '')) return;
+      if (
+        expected.origin !== actual.origin ||
+        expected.pathname.replace(/^\/_a\d+\//, '/') !== actual.pathname.replace(/^\/_a\d+\//, '')
+      )
+        return;
       state.frameId = sender.frameId;
       state.ready = true;
       state.failed = false;
       if (!S.capturing) deckGoto(state.slide);
-    } else if (msg.type === 'galex-deck-visible' && sender.frameId === state.frameId &&
-               msg.slide === state.slide) {
+    } else if (
+      msg.type === 'galex-deck-visible' &&
+      sender.frameId === state.frameId &&
+      msg.slide === state.slide
+    ) {
       clearTimeout(state.timeout);
       state.visible = true;
       state.failed = false;
@@ -827,16 +953,19 @@ function deckGoto(slide, playing = S.playing, animMs = S.deck.animMs) {
   state.animMs = animMs;
   state.slide = slide;
   if (!state.ready) return;
-  chrome.tabs.sendMessage(state.tabId,
-    { type: 'galex-state', slide, playing, animMs },
-    { frameId: state.frameId }).catch(() => {});
+  chrome.tabs
+    .sendMessage(
+      state.tabId,
+      { type: 'galex-state', slide, playing, animMs },
+      { frameId: state.frameId },
+    )
+    .catch(() => {});
 }
 
 // play/pause/seek/speed changes must reach the deck too, or the slides
 // keep animating on their own while the audio does something else
 function deckSync(playing = S.playing) {
-  if (S.liveDeck && S.deck.ct != null)
-    deckGoto(S.deck.slide, playing && S.wantTime == null);
+  if (S.liveDeck && S.deck.ct != null) deckGoto(S.deck.slide, playing && S.wantTime == null);
 }
 
 // ----------------------------------------------------------------- playback
@@ -866,7 +995,11 @@ function playAt(t, autoplay = true) {
   audio.currentTime = t - id * CHUNK;
   audio.playbackRate = S.speed;
   audio.preservesPitch = true;
-  if (autoplay) audio.play().catch(() => { S.playing = false; syncPlayBtn(); });
+  if (autoplay)
+    audio.play().catch(() => {
+      S.playing = false;
+      syncPlayBtn();
+    });
   else audio.pause();
   requestChunk(id + 1);
   requestChunk(id + 2);
@@ -896,13 +1029,11 @@ function updateUI(t) {
   // (e.g. on the phone) — show the original-recording time alongside
   const orig = trimToOrig(S.iv, t);
   const torig = $('torig');
-  if (torig) torig.textContent = S.trim && Math.abs(orig - t) > 5
-    ? tr('meta.originalTime', fmt(orig)) : '';
+  if (torig)
+    torig.textContent = S.trim && Math.abs(orig - t) > 5 ? tr('meta.originalTime', fmt(orig)) : '';
   const seek = $('seek');
-  if (document.activeElement !== seek)
-    seek.value = S.dur ? Math.round(t / S.dur * 1000) : 0;
-  $('seekWrap').style.setProperty('--p',
-    (S.dur ? Math.min(100, t / S.dur * 100) : 0) + '%');
+  if (document.activeElement !== seek) seek.value = S.dur ? Math.round((t / S.dur) * 1000) : 0;
+  $('seekWrap').style.setProperty('--p', (S.dur ? Math.min(100, (t / S.dur) * 100) : 0) + '%');
   renderVisual(orig);
 }
 
@@ -926,8 +1057,7 @@ async function downloadPdf(doc, signal) {
     try {
       const url = new URL(path, S.host);
       if (url.origin !== S.host) continue;
-      if (S.session && !url.searchParams.has('session'))
-        url.searchParams.set('session', S.session);
+      if (S.session && !url.searchParams.has('session')) url.searchParams.set('session', S.session);
       const response = await fetch(url, { credentials: 'include', signal });
       if (!response.ok || new URL(response.url).origin !== S.host) continue;
       const bytes = new Uint8Array(await response.arrayBuffer());
@@ -935,14 +1065,17 @@ async function downloadPdf(doc, signal) {
       if (signature.includes('%PDF-')) return bytes;
       if (signature.startsWith('PK')) {
         const files = await unzip(bytes.buffer);
-        const pdfs = [...files.keys()].filter(key => /\.pdf$/i.test(key));
-        const key = pdfs.find(key => key.split('/').pop() === name) ||
-          (pdfs.length === 1 ? pdfs[0] : null);
+        const pdfs = [...files.keys()].filter((key) => /\.pdf$/i.test(key));
+        const key =
+          pdfs.find((key) => key.split('/').pop() === name) || (pdfs.length === 1 ? pdfs[0] : null);
         if (key) return files.get(key);
       } else if (response.headers.get('content-type')?.includes('text/html')) {
         const html = new DOMParser().parseFromString(new TextDecoder().decode(bytes), 'text/html');
-        for (const link of html.querySelectorAll('a[href], iframe[src], embed[src], object[data]')) {
-          const href = link.getAttribute('href') || link.getAttribute('src') || link.getAttribute('data');
+        for (const link of html.querySelectorAll(
+          'a[href], iframe[src], embed[src], object[data]',
+        )) {
+          const href =
+            link.getAttribute('href') || link.getAttribute('src') || link.getAttribute('data');
           if (/\.pdf(?:[?#]|$)/i.test(href)) paths.add(new URL(href, response.url).href);
         }
       }
@@ -957,25 +1090,26 @@ async function downloadPdf(doc, signal) {
 async function openPdf(doc, signal) {
   const pdf = await import('./lib/pdf/pdf.min.mjs');
   pdf.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf/pdf.worker.min.mjs', import.meta.url).href;
-  const data = doc.pdfBytes || (S.host && await downloadPdf(doc, signal));
+  const data = doc.pdfBytes || (S.host && (await downloadPdf(doc, signal)));
   if (!data) throw new Error('PDF missing');
   signal?.throwIfAborted();
   doc.pdfFile = new Blob([data], { type: 'application/pdf' });
   if (!S.offline) updateSaveSize();
   return pdf.getDocument({
-    data, useWasm: false, isEvalSupported: false,
+    data,
+    useWasm: false,
+    isEvalSupported: false,
     standardFontDataUrl: new URL('./lib/pdf/standard_fonts/', import.meta.url).href,
   }).promise;
 }
 
 async function showPdf(doc, slide) {
-  const request = S.pdfRequest = {};
+  const request = (S.pdfRequest = {});
   try {
     doc.pdfDocument ||= openPdf(doc);
     const pdf = await doc.pdfDocument;
     if (slide >= pdf.numPages) {
-      if (S.pdfRequest === request)
-        $('card').textContent = tr('pdf.pageMissing', slide + 1);
+      if (S.pdfRequest === request) $('card').textContent = tr('pdf.pageMissing', slide + 1);
       return;
     }
     const page = await pdf.getPage(slide + 1);
@@ -1022,15 +1156,23 @@ function renderVisual(origT) {
     .map(([id, sh]) => {
       const o = sh && sh.pts && typeof sh.pts === 'object' ? sh.pts.Object : null;
       return id + ':' + (Array.isArray(o) ? o.length : o ? 1 : 0);
-    }).join(',');
-  const sharing = S.info.screenshare.some(
-    (a) => origT >= a.start && origT < a.start + a.dur);
+    })
+    .join(',');
+  const sharing = S.info.screenshare.some((a) => origT >= a.start && origT < a.start + a.dur);
   const trimT = origToTrim(S.iv, origT);
-  const key = [st.ct, st.slide, st.page, st.animMs, st.animPlaying, shapeKey,
-    sharing ? Math.floor(trimT * 4) : ''].join('|');
+  const key = [
+    st.ct,
+    st.slide,
+    st.page,
+    st.animMs,
+    st.animPlaying,
+    shapeKey,
+    sharing ? Math.floor(trimT * 4) : '',
+  ].join('|');
   if (key === S.lastVisualKey) return;
   S.lastVisualKey = key;
-  const img = $('slide'), card = $('card');
+  const img = $('slide'),
+    card = $('card');
   if (sharing) {
     const chunkId = Math.floor(trimT / CHUNK);
     const local = trimT - chunkId * CHUNK;
@@ -1042,7 +1184,8 @@ function renderVisual(origT) {
       if (scr.src !== best.url) scr.src = best.url;
       scr.hidden = false;
       $('deck').hidden = true;
-      img.style.display = 'none'; card.style.display = 'none';
+      img.style.display = 'none';
+      card.style.display = 'none';
       $('stage').style.background = '#000';
       setStageRatio('16 / 9', 16 / 9);
     }
@@ -1067,9 +1210,11 @@ function renderVisual(origT) {
     img.style.display = 'none';
     card.style.display = S.deck.visible ? 'none' : 'flex';
     if (!S.deck.visible) {
-      const status = S.deck.failed ? tr('deck.failed')
-        : S.deck.attempt > 1 ? tr('deck.retrying')
-        : tr('deck.loading');
+      const status = S.deck.failed
+        ? tr('deck.failed')
+        : S.deck.attempt > 1
+          ? tr('deck.retrying')
+          : tr('deck.loading');
       card.textContent = tr('deck.card', doc.name, st.slide + 1, status);
       if (S.deck.failed) {
         const retry = document.createElement('button');
@@ -1091,7 +1236,8 @@ function renderVisual(origT) {
       img.src = shot;
     } else if (!S.info.wb.has(st.ct)) {
       card.style.display = 'flex';
-      card.textContent = doc ? tr('deck.noSlide', doc.name, st.slide + 1)
+      card.textContent = doc
+        ? tr('deck.noSlide', doc.name, st.slide + 1)
         : tr('deck.noImage', S.title);
     }
   }
@@ -1118,22 +1264,32 @@ audio.addEventListener('playing', () => {
   if (visualFrame == null) syncVisualFrame();
 });
 audio.addEventListener('timeupdate', () => updateUI(currentTime()));
-audio.addEventListener('play', () => { S.playing = true; syncPlayBtn(); });
+audio.addEventListener('play', () => {
+  S.playing = true;
+  syncPlayBtn();
+});
 audio.addEventListener('pause', syncPlayBtn);
 audio.addEventListener('ended', () => {
   const next = (S.chunk + 1) * CHUNK;
   if (next < S.dur) playAt(next, true);
-  else { S.playing = false; syncPlayBtn(); }
+  else {
+    S.playing = false;
+    syncPlayBtn();
+  }
 });
 
 $('play').onclick = () => {
   if (audio.paused) playAt(currentTime(), true);
-  else { audio.pause(); S.playing = false; syncPlayBtn(); deckSync(); }
+  else {
+    audio.pause();
+    S.playing = false;
+    syncPlayBtn();
+    deckSync();
+  }
 };
 $('back15').onclick = () => playAt(currentTime() - 15, S.playing);
 $('fwd15').onclick = () => playAt(currentTime() + 15, S.playing);
-$('seek').addEventListener('change', (e) =>
-  playAt(e.target.value / 1000 * S.dur, S.playing));
+$('seek').addEventListener('change', (e) => playAt((e.target.value / 1000) * S.dur, S.playing));
 $('seek').addEventListener('input', (e) => {
   $('seekWrap').style.setProperty('--p', Math.min(100, e.target.value / 10) + '%');
 });
@@ -1142,8 +1298,10 @@ $('seek').addEventListener('pointerleave', () => updateSeekTip());
 document.addEventListener('keydown', (e) => {
   if ($('player').hidden || S.capturing || e.target.tagName === 'INPUT') return;
   if (!$('settings').hidden) return;
-  if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
-  else if (e.code === 'ArrowLeft') playAt(currentTime() + 15, S.playing);
+  if (e.code === 'Space') {
+    e.preventDefault();
+    $('play').click();
+  } else if (e.code === 'ArrowLeft') playAt(currentTime() + 15, S.playing);
   else if (e.code === 'ArrowRight') playAt(currentTime() - 15, S.playing);
 });
 
@@ -1207,10 +1365,15 @@ function updateSaveSize() {
     }
   }
   const bytes = classSize(S.title, sizes, S.light);
-  const mb = (bytes / 1e6).toLocaleString(I.lang === 'fa' ? 'fa-IR' : 'en-US',
-    { maximumFractionDigits: 1 });
-  const label = bytes < 100000 ? tr('save.sizeUnder')
-    : estimated ? tr('save.sizeAbout', mb) : tr('save.sizeExact', mb);
+  const mb = (bytes / 1e6).toLocaleString(I.lang === 'fa' ? 'fa-IR' : 'en-US', {
+    maximumFractionDigits: 1,
+  });
+  const label =
+    bytes < 100000
+      ? tr('save.sizeUnder')
+      : estimated
+        ? tr('save.sizeAbout', mb)
+        : tr('save.sizeExact', mb);
   $('saveSize').textContent = label;
 }
 
@@ -1234,15 +1397,19 @@ async function downloadClass(file, filename, signal) {
     if (signal.aborted) cancel();
     try {
       await new Promise((resolve, reject) => {
-        const finish = state => {
+        const finish = (state) => {
           if (state !== 'complete' && state !== 'interrupted') return;
           chrome.downloads.onChanged.removeListener(changed);
           if (state === 'complete') resolve();
           else reject(new Error(tr('save.interrupted')));
         };
-        const changed = event => { if (event.id === id) finish(event.state?.current); };
+        const changed = (event) => {
+          if (event.id === id) finish(event.state?.current);
+        };
         chrome.downloads.onChanged.addListener(changed);
-        chrome.downloads.search({ id }).then(([item]) => finish(item?.state || 'interrupted'))
+        chrome.downloads
+          .search({ id })
+          .then(([item]) => finish(item?.state || 'interrupted'))
           .catch(() => finish('interrupted'));
       });
     } finally {
@@ -1260,8 +1427,11 @@ async function untilCancelled(promise, signal) {
     stop = () => reject(signal.reason);
     signal.addEventListener('abort', stop, { once: true });
   });
-  try { return await Promise.race([promise, cancelled]); }
-  finally { signal.removeEventListener('abort', stop); }
+  try {
+    return await Promise.race([promise, cancelled]);
+  } finally {
+    signal.removeEventListener('abort', stop);
+  }
 }
 
 async function captureStages(doc, stages, files, signal) {
@@ -1273,15 +1443,21 @@ async function captureStages(doc, stages, files, signal) {
   const deadline = Date.now() + 30000;
   while (!state.ready && Date.now() < deadline) {
     signal.throwIfAborted();
-    await new Promise(resolve => setTimeout(resolve, 200));
+    await new Promise((resolve) => setTimeout(resolve, 200));
   }
   if (!state.ready) throw new Error(tr('err.deckNotReady'));
   let captured = 0;
   for (const [key, st] of pending) {
     signal.throwIfAborted();
-    const message = chrome.tabs.sendMessage(state.tabId, {
-      type: 'galex-capture', slide: st.slide, animMs: st.animMs,
-    }, { frameId: state.frameId });
+    const message = chrome.tabs.sendMessage(
+      state.tabId,
+      {
+        type: 'galex-capture',
+        slide: st.slide,
+        animMs: st.animMs,
+      },
+      { frameId: state.frameId },
+    );
     const image = await untilCancelled(message, signal);
     signal.throwIfAborted();
     if (!image?.startsWith('data:image/jpeg;')) throw new Error(tr('err.slideImage'));
@@ -1358,9 +1534,11 @@ $('saveClass').onclick = async () => {
     for (const [name, data] of files) S.savedFiles.set(name, data);
     setSaveStatus(missing ? 'save.partial' : 'save.done', missing ? 'warn' : 'ok');
   } catch (error) {
-    setSaveStatus(signal.aborted ? 'save.cancelled' : 'save.failed',
+    setSaveStatus(
+      signal.aborted ? 'save.cancelled' : 'save.failed',
       signal.aborted ? 'warn' : 'error',
-      ...(signal.aborted ? [] : [error.message]));
+      ...(signal.aborted ? [] : [error.message]),
+    );
   } finally {
     saveController = null;
     $('cancelSave').hidden = true;
@@ -1380,18 +1558,24 @@ $('saveClass').onclick = async () => {
 // -------------------------------------------------------------------- start
 $('go').onclick = async () => {
   const url = $('url').value;
-  if (!url.trim()) { setStatus('err.firstLink', true); $('url').focus(); return; }
+  if (!url.trim()) {
+    setStatus('err.firstLink', true);
+    $('url').focus();
+    return;
+  }
   $('go').disabled = true;
-  try { await startFromUrl(url); }
-  catch (e) {
+  try {
+    await startFromUrl(url);
+  } catch (e) {
     progress(null);
     const message = /failed to fetch|networkerror|load failed/i.test(e.message);
-    setStatus(message ? 'err.network' : 'err.failedWith', true,
-      ...(message ? [] : [e.message]));
+    setStatus(message ? 'err.network' : 'err.failedWith', true, ...(message ? [] : [e.message]));
     $('go').disabled = false;
   }
 };
-$('url').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('go').click(); });
+$('url').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') $('go').click();
+});
 $('zipfile').onchange = async (e) => {
   const f = e.target.files[0];
   e.target.value = '';
@@ -1437,16 +1621,23 @@ function renderSave() {
 function updateBuffered() {
   const wrap = $('buffered');
   if (!wrap) return;
-  if (!S.dur) { wrap.innerHTML = ''; return; }
+  if (!S.dur) {
+    wrap.innerHTML = '';
+    return;
+  }
   const n = Math.ceil(S.dur / CHUNK);
   let html = '';
   for (let i = 0; i < n; i++) {
     const c = S.chunks.get(i);
     if (!c || c.gen !== S.gen || c.status !== 'ready') continue;
-    const start = i * CHUNK / S.dur * 100;
-    const width = Math.min(100, (i * CHUNK + CHUNK) / S.dur * 100) - start;
-    html += '<i style="inset-inline-start:' + start.toFixed(2) + '%;width:' +
-      width.toFixed(2) + '%"></i>';
+    const start = ((i * CHUNK) / S.dur) * 100;
+    const width = Math.min(100, ((i * CHUNK + CHUNK) / S.dur) * 100) - start;
+    html +=
+      '<i style="inset-inline-start:' +
+      start.toFixed(2) +
+      '%;width:' +
+      width.toFixed(2) +
+      '%"></i>';
   }
   wrap.innerHTML = html;
 }
@@ -1454,7 +1645,10 @@ function updateBuffered() {
 function updateSeekTip(clientX) {
   const tip = $('seekTip');
   if (!tip) return;
-  if (clientX == null) { tip.hidden = true; return; }
+  if (clientX == null) {
+    tip.hidden = true;
+    return;
+  }
   const seek = $('seek');
   const rect = seek.getBoundingClientRect();
   if (!rect.width) return;
@@ -1495,7 +1689,8 @@ function toast(message, kind = 'info', action = null) {
   const el = document.createElement('div');
   el.className = 'toast ' + kind + (action ? ' has-action' : '');
   const icon = kind === 'success' ? '#i-check' : kind === 'error' ? '#i-alert' : '#i-info';
-  el.innerHTML = '<svg class="ico" aria-hidden="true"><use href="' + icon + '"/></svg><span></span>';
+  el.innerHTML =
+    '<svg class="ico" aria-hidden="true"><use href="' + icon + '"/></svg><span></span>';
   el.querySelector('span').textContent = message;
   let killed = false;
   let timer = 0;
@@ -1532,21 +1727,33 @@ function applyTheme(theme, persist = true) {
   const meta = document.querySelector('meta[name="color-scheme"]');
   if (meta) meta.content = value;
   if (persist) {
-    try { localStorage.setItem(THEME_KEY, value); } catch (e) { /* private mode */ }
+    try {
+      localStorage.setItem(THEME_KEY, value);
+    } catch (e) {
+      /* private mode */
+    }
     if (IS_EXT) chrome.storage.local.set({ theme: value }).catch(() => {});
   }
-  document.querySelectorAll('#themeSeg [data-theme]').forEach((b) =>
-    b.classList.toggle('on', b.dataset.theme === value));
+  document
+    .querySelectorAll('#themeSeg [data-theme]')
+    .forEach((b) => b.classList.toggle('on', b.dataset.theme === value));
 }
 
 (function initTheme() {
   let saved = null;
-  try { saved = localStorage.getItem(THEME_KEY); } catch (e) { /* ignore */ }
+  try {
+    saved = localStorage.getItem(THEME_KEY);
+  } catch (e) {
+    /* ignore */
+  }
   if (saved === 'light' || saved === 'dark') applyTheme(saved, false);
   if (IS_EXT) {
-    chrome.storage.local.get('theme').then(({ theme }) => {
-      if (theme === 'light' || theme === 'dark') applyTheme(theme, false);
-    }).catch(() => {});
+    chrome.storage.local
+      .get('theme')
+      .then(({ theme }) => {
+        if (theme === 'light' || theme === 'dark') applyTheme(theme, false);
+      })
+      .catch(() => {});
   }
 })();
 
@@ -1572,7 +1779,9 @@ function closeSettings() {
   if (modal.hidden) return;
   modal.classList.remove('open');
   $('settingsBtn').setAttribute('aria-expanded', 'false');
-  settingsTimer = setTimeout(() => { modal.hidden = true; }, 200);
+  settingsTimer = setTimeout(() => {
+    modal.hidden = true;
+  }, 200);
 }
 $('settingsBtn').onclick = openSettings;
 $('settings').addEventListener('click', (e) => {
@@ -1585,7 +1794,9 @@ if (IS_EXT) {
   try {
     const version = chrome.runtime.getManifest().version;
     if (version) $('aboutVersion').textContent = tr('about.version', version);
-  } catch (e) { /* manifest not available */ }
+  } catch (e) {
+    /* manifest not available */
+  }
 }
 
 // -------------------------------------------------------------- fullscreen
@@ -1593,7 +1804,9 @@ $('fsBtn').onclick = async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await document.documentElement.requestFullscreen();
-  } catch (e) { /* the browser can refuse fullscreen */ }
+  } catch (e) {
+    /* the browser can refuse fullscreen */
+  }
 };
 document.addEventListener('fullscreenchange', () => {
   $('fsBtn').classList.toggle('is-on', !!document.fullscreenElement);
@@ -1625,7 +1838,8 @@ document.addEventListener('drop', async (e) => {
   e.preventDefault();
   document.body.classList.remove('is-drag');
   if ($('start').hidden) return;
-  const file = [...e.dataTransfer.files].find((f) => /\.(zip|galex)$/i.test(f.name)) ||
+  const file =
+    [...e.dataTransfer.files].find((f) => /\.(zip|galex)$/i.test(f.name)) ||
     e.dataTransfer.files[0];
   if (file) await loadLocalFile(file);
 });
@@ -1669,7 +1883,8 @@ function hideLoading() {
 
 function updateSpeedLabels() {
   [...$('speeds').children].forEach((b) =>
-    b.setAttribute('aria-label', tr('speed.aria', b.dataset.speed)));
+    b.setAttribute('aria-label', tr('speed.aria', b.dataset.speed)),
+  );
 }
 
 // ------------------------------------------------------------------ volume
@@ -1683,7 +1898,9 @@ function readVolume() {
     const v = localStorage.getItem(VOL_KEY);
     if (v != null && isFinite(+v)) volume = Math.min(1, Math.max(0, +v));
     muted = localStorage.getItem(MUTE_KEY) === '1';
-  } catch (e) { /* storage unavailable */ }
+  } catch (e) {
+    /* storage unavailable */
+  }
   return { volume, muted };
 }
 
@@ -1691,10 +1908,11 @@ function persistVolume() {
   try {
     localStorage.setItem(VOL_KEY, String(audio.volume));
     localStorage.setItem(MUTE_KEY, audio.muted ? '1' : '0');
-  } catch (e) { /* ignore */ }
+  } catch (e) {
+    /* ignore */
+  }
   if (IS_EXT) {
-    chrome.storage.local.set({ volume: audio.volume, muted: audio.muted })
-      .catch(() => {});
+    chrome.storage.local.set({ volume: audio.volume, muted: audio.muted }).catch(() => {});
   }
 }
 
@@ -1712,8 +1930,7 @@ function syncVolumeUI() {
   const fill = $('volFill');
   if (fill) fill.style.width = (muted ? 0 : volume * 100) + '%';
   const slider = $('volume');
-  if (slider && document.activeElement !== slider)
-    slider.value = String(Math.round(volume * 100));
+  if (slider && document.activeElement !== slider) slider.value = String(Math.round(volume * 100));
 }
 
 (function initVolume() {
@@ -1722,13 +1939,15 @@ function syncVolumeUI() {
   audio.muted = muted;
   syncVolumeUI();
   if (IS_EXT) {
-    chrome.storage.local.get(['volume', 'muted']).then((o) => {
-      if (!o) return;
-      if (typeof o.volume === 'number')
-        audio.volume = Math.min(1, Math.max(0, o.volume));
-      if (typeof o.muted === 'boolean') audio.muted = o.muted;
-      syncVolumeUI();
-    }).catch(() => {});
+    chrome.storage.local
+      .get(['volume', 'muted'])
+      .then((o) => {
+        if (!o) return;
+        if (typeof o.volume === 'number') audio.volume = Math.min(1, Math.max(0, o.volume));
+        if (typeof o.muted === 'boolean') audio.muted = o.muted;
+        syncVolumeUI();
+      })
+      .catch(() => {});
   }
 })();
 
@@ -1744,10 +1963,12 @@ $('volume').addEventListener('pointermove', (e) => {
   if (!tip || !rect.width) return;
   const offset = Math.min(rect.width, Math.max(0, e.clientX - rect.left));
   tip.hidden = false;
-  tip.textContent = Math.round(offset / rect.width * 100) + '%';
+  tip.textContent = Math.round((offset / rect.width) * 100) + '%';
   tip.style.left = Math.min(rect.width - 12, Math.max(12, offset)) + 'px';
 });
-$('volume').addEventListener('pointerleave', () => { $('volTip').hidden = true; });
+$('volume').addEventListener('pointerleave', () => {
+  $('volTip').hidden = true;
+});
 $('muteBtn').onclick = () => {
   if (audio.muted) {
     audio.muted = false;
@@ -1778,17 +1999,21 @@ function applyLanguage() {
     try {
       const version = chrome.runtime.getManifest().version;
       if (version) $('aboutVersion').textContent = tr('about.version', version);
-    } catch (e) { /* manifest not available */ }
+    } catch (e) {
+      /* manifest not available */
+    }
   }
 }
 
-document.querySelectorAll('#langSeg [data-lang]').forEach((x) =>
-  x.classList.toggle('on', x.dataset.lang === I.lang));
+document
+  .querySelectorAll('#langSeg [data-lang]')
+  .forEach((x) => x.classList.toggle('on', x.dataset.lang === I.lang));
 $('langSeg').addEventListener('click', (e) => {
   const b = e.target.closest('[data-lang]');
   if (!b) return;
   I.setLang(b.dataset.lang);
-  document.querySelectorAll('#langSeg [data-lang]').forEach((x) =>
-    x.classList.toggle('on', x.dataset.lang === b.dataset.lang));
+  document
+    .querySelectorAll('#langSeg [data-lang]')
+    .forEach((x) => x.classList.toggle('on', x.dataset.lang === b.dataset.lang));
   applyLanguage();
 });

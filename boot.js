@@ -8,7 +8,9 @@
     theme = localStorage.getItem('galex-theme');
     var savedLang = localStorage.getItem('galex-lang');
     if (savedLang === 'fa' || savedLang === 'en') lang = savedLang;
-  } catch (e) { /* storage can be unavailable */ }
+  } catch (e) {
+    /* storage can be unavailable */
+  }
   if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';

@@ -1,1 +1,14 @@
-[{"action":{"responseHeaders":[{"header":"content-disposition","operation":"remove"}],"type":"modifyHeaders"},"condition":{"resourceTypes":["main_frame","sub_frame"],"urlFilter":"*/output/index.htm*"},"id":1,"priority":1}]
+[
+  {
+    "action": {
+      "responseHeaders": [{ "header": "content-disposition", "operation": "remove" }],
+      "type": "modifyHeaders"
+    },
+    "condition": {
+      "resourceTypes": ["main_frame", "sub_frame"],
+      "urlFilter": "*/output/index.htm*"
+    },
+    "id": 1,
+    "priority": 1
+  }
+]
