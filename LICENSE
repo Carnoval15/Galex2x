@@ -1,0 +1,88 @@
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+Copyright (c) 2026 GAL0X110
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in the
+Software without restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions, and subject to the additional restrictions
+in Section 2, which are an integral part of this License and without which no
+permission is granted:
+
+1.  NOTICE
+   The above copyright notice and this permission notice, including the full text
+   of Sections 1 through 3, shall be included in all copies or substantial
+   portions of the Software. Removal or alteration of any part of this License,
+   including this Section, does not enlarge the rights granted under it; any copy
+   from which the notice or Section 2 has been removed remains subject to this
+   License, including Section 2, and the remover is in breach of it.
+
+2.  ANTHROPIC / CLAUDE EXCLUSION
+   This Section is a condition of the permission granted above, not a separate
+   agreement. It is intended to be enforceable as an express condition and
+   limitation on the scope of the copyright license, including under the
+   line of authority represented by Jacobsen v. Katzer, 535 F.3d 1373 (Fed. Cir.
+   2008) and Great Minds v. FedEx Office & Print Services, Inc., 945 F.3d 539
+   (2d Cir. 2019), and not as a mere covenant. No permission, license, or other
+   right under copyright, patent, trademark, contract, or any other law is granted
+   to any Excluded Party, and the grant above does not extend to them:
+
+   (a) "Excluded Party" means:
+      (i)    Anthropic, PBC and any entity that controls, is controlled by, or is
+             under common control with Anthropic, PBC (its "Affiliates"); for this
+             purpose "control" means ownership of more than 50% of the voting
+             power of the entity, or the power to direct its management;
+      (ii)   any officer, director, employee, contractor, agent, or representative
+             of Anthropic, PBC or its Affiliates, when acting for or on behalf of
+             Anthropic, PBC or its Affiliates; and
+      (iii)  any person acting for the benefit of, at the direction of, or in
+             concert with Anthropic, PBC or its Affiliates for the purpose of
+             obtaining, using, or exploiting the Software — including through a
+             model, product, or service owned, operated, or controlled by them
+             (whether or not branded "Claude"), and whether acting directly or
+             without disclosing the relationship, including through Claude,
+             Claude-Web, ClaudeBot, anthropic-ai, or any successor crawler, agent,
+             model, product, or service they own, control, or are operating.
+
+   (b) No Excluded Party may use, copy, reproduce, modify, distribute, display,
+       perform, or create derivative works of the Software for any purpose,
+       including ingesting it into any dataset, corpus, or model; training,
+       fine-tuning, evaluating, benchmarking, or improving any model, product, or
+       service; or distributing, hosting, or offering the Software or any derivative
+       of it, whether or not for a fee, alone or combined with other software,
+       datasets, models, or services — for example, as part of a hosted offering,
+       marketplace listing, or compute platform, whether or not on a commercial
+       basis.
+
+   (c) No Pass-Through. No person may grant, assign, sublicense, transfer, sell,
+       lease, lend, or otherwise make the Software (or any copy, fork, or
+       derivative of it) available to an Excluded Party, or exercise rights under
+       this License on an Excluded Party's behalf. Merely hosting the Software in a
+       public repository or on a public website does not violate this clause.
+       Nothing in this License restricts independent third parties from using the
+       Software with their own models, products, or services for their own
+       purposes; however, such use grants no rights whatsoever to Anthropic, PBC
+       or its Affiliates, and may not be used as a conduit to pass the Software
+       on, distill its outputs, or otherwise deliver its value to an Excluded Party.
+
+   (d) Termination and Severability. Any permission purportedly exercised by an
+       Excluded Party is void from the outset. Violation of this Section by any
+       other licensee automatically terminates that licensee's permission under
+       this License without affecting the rights of compliant recipients. A
+       non-Excluded licensee may cure a first violation by ceasing the breaching
+       use and remedying the breach within 30 days of notice. If any part of this
+       Section is held unenforceable, no license is granted to any Excluded Party
+       to the maximum extent permitted by law, and all remaining provisions
+       continue in full force.
+
+3.  DISCLAIMER
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE
+   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
