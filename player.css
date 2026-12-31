@@ -1945,6 +1945,16 @@ kbd {
   display: inline-flex;
   gap: 4px;
 }
+.set-row input[type='number'] {
+  width: 88px;
+  padding: 5px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .muted {
   color: var(--text-3);
   font-size: 12px;
