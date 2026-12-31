@@ -1342,8 +1342,8 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Space') {
     e.preventDefault();
     $('play').click();
-  } else if (e.code === 'ArrowLeft') playAt(currentTime() + skipSeconds, S.playing);
-  else if (e.code === 'ArrowRight') playAt(currentTime() - skipSeconds, S.playing);
+  } else if (e.code === 'ArrowLeft') playAt(currentTime() - skipSeconds, S.playing);
+  else if (e.code === 'ArrowRight') playAt(currentTime() + skipSeconds, S.playing);
 });
 
 function updateSkipLabels() {
