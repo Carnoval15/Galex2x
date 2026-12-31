@@ -1301,8 +1301,8 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Space') {
     e.preventDefault();
     $('play').click();
-  } else if (e.code === 'ArrowLeft') playAt(currentTime() + 15, S.playing);
-  else if (e.code === 'ArrowRight') playAt(currentTime() - 15, S.playing);
+  } else if (e.code === 'ArrowLeft') playAt(currentTime() - 15, S.playing);
+  else if (e.code === 'ArrowRight') playAt(currentTime() + 15, S.playing);
 });
 
 for (const sp of SPEEDS) {
