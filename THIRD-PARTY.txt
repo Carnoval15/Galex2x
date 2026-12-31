@@ -3,3 +3,7 @@ lib/ffmpeg-core.wasm) to decode class audio in the browser.
 FFmpeg is licensed under the LGPL/GPL; see https://ffmpeg.org/legal.html
 and https://github.com/ffmpegwasm/ffmpeg.wasm for source and license texts.
 All other code in this extension is original Galex2x code.
+
+Galex2x bundles the Vazirmatn font (assets/fonts/Vazirmatn-*.woff2) for its
+Persian interface. Vazirmatn is licensed under the SIL Open Font License 1.1;
+see assets/fonts/OFL.txt.

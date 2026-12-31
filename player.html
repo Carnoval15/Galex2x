@@ -1,74 +1,413 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="dark" data-lang="fa">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Galex2x</title>
 <link rel="icon" href="icons/icon48.png">
-<script>
-window.addEventListener('error', function (e) {
-  var d = document.createElement('div');
-  d.style.cssText = 'position:fixed;inset:auto 12px 12px 12px;z-index:9999;background:#5a1616;color:#fff;padding:12px;border-radius:10px;font:13px Tahoma;direction:rtl';
-  d.textContent = 'خطا: ' + (e.message || e.type);
-  document.body && document.body.appendChild(d);
-});
-</script>
+<script src="boot.js"></script>
 <link rel="stylesheet" href="player.css">
 </head>
 <body>
-<header id="topbar">
-  <img class="logo" src="icons/icon128.png" alt="Galex2x" width="64" height="64">
-  <div class="tag">کلاس ضبط‌شدهٔ دانشگاه، با سرعت خودت</div>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5.4v13.2c0 .8.9 1.3 1.6.9l10.4-6.6c.6-.4.6-1.4 0-1.8L8.6 4.5c-.7-.4-1.6.1-1.6.9z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4.2" height="14" rx="1.6" fill="currentColor" stroke="none"/><rect x="13.3" y="5" width="4.2" height="14" rx="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-rew15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 9.5A8 8 0 1 1 4 13.5"/><path d="M4.2 4.8v4.9h4.9"/><text x="12" y="15.6" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none" font-family="Vazirmatn, Tahoma, sans-serif">15</text></symbol>
+  <symbol id="i-fwd15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19.4 9.5A8 8 0 1 0 20 13.5"/><path d="M19.8 4.8v4.9h-4.9"/><text x="12" y="15.6" text-anchor="middle" font-size="7.6" font-weight="700" fill="currentColor" stroke="none" font-family="Vazirmatn, Tahoma, sans-serif">15</text></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 16.5v2A2 2 0 0 0 6 20.5h12a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.8a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 0 0-5.7-5.7L11.4 6.7"/><path d="M14 10.2a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M13.5 3.5V9H19"/><path d="M9 13.5h6M9 17h4"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5v-11"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4 16.5v2A2 2 0 0 0 6 20.5h12a2 2 0 0 0 2-2v-2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.6A8.3 8.3 0 0 1 9.4 4a8.3 8.3 0 1 0 10.6 10.6z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2"/><circle cx="12" cy="8" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.4 2.9 17.2A2 2 0 0 0 4.6 20h14.8a2 2 0 0 0 1.7-2.8L13.7 4.4a2 2 0 0 0-3.4 0z"/><path d="M12 9v4.4"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5V9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15M15 20h3.5a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h3.5A1.5 1.5 0 0 0 9 7.5V4M20 9h-3.5A1.5 1.5 0 0 1 15 7.5V4M4 15h3.5A1.5 1.5 0 0 1 9 16.5V20M20 15h-3.5a1.5 1.5 0 0 0-1.5 1.5V20"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5c.6 4.2 2.9 6.5 7.1 7.1-4.2.6-6.5 2.9-7.1 7.1-.6-4.2-2.9-6.5-7.1-7.1 4.2-.6 6.5-2.9 7.1-7.1z"/><path d="M18.5 16.5c.3 1.7 1.2 2.6 2.9 2.9-1.7.3-2.6 1.2-2.9 2.9-.3-1.7-1.2-2.6-2.9-2.9 1.7-.3 2.6-1.2 2.9-2.9z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.6 8 4.4-8 4.4-8-4.4z"/><path d="m4.5 12.3 7.5 4.1 7.5-4.1"/><path d="m4.5 16.4 7.5 4.1 7.5-4.1"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4M7.5 7.5v9M11 4.5v15M14.5 8v8M18 6v12M21 10v4"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2.8" y="6" width="18.4" height="12" rx="2.4"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a8 8 0 1 0-2.3 5.6"/><path d="M20 5v6.5h-6.5"/></symbol>
+  <symbol id="i-vol-high" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.6a7.5 7.5 0 0 1 0 10.8"/></symbol>
+  <symbol id="i-vol-low" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/></symbol>
+  <symbol id="i-vol-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
+</svg>
+
+<div class="backdrop" aria-hidden="true"><span class="grain"></span></div>
+
+<div class="drop-overlay" aria-hidden="true">
+  <div class="drop-card">
+    <span class="drop-ico"><svg class="ico"><use href="#i-upload"/></svg></span>
+    <strong data-i18n="drop.title">فایل ضبط رو همین‌جا رها کن</strong>
+    <span data-i18n="drop.sub">ZIP یا فایل آفلاین Galex2x</span>
+  </div>
+</div>
+
+<header id="topbar" class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <img src="icons/icon128.png" alt="" width="40" height="40">
+      </span>
+      <span class="brand-text">
+        <strong>Galex2x</strong>
+        <small data-i18n="brand.tag">پخش کلاس ضبط‌شده</small>
+      </span>
+    </div>
+
+    <div class="session" id="sessionBar" hidden>
+      <span class="session-title" id="sessionTitle">کلاس ضبط‌شده</span>
+      <span class="session-host" id="sessionHost" dir="ltr"></span>
+    </div>
+
+    <div class="topbar-actions">
+      <span class="conn" id="connState" data-state="idle"><i></i><span data-i18n="conn.idle">آماده</span></span>
+      <button id="newBtn" class="btn btn-ghost btn-sm" hidden data-i18n="nav.newClass">کلاس دیگر</button>
+      <button id="fsBtn" class="icon-btn" type="button" aria-label="تمام‌صفحه" title="تمام‌صفحه" data-i18n-aria="aria.fullscreen" data-i18n-title="aria.fullscreen">
+        <svg class="ico ico-expand"><use href="#i-expand"/></svg>
+        <svg class="ico ico-shrink"><use href="#i-shrink"/></svg>
+      </button>
+      <button id="themeBtn" class="icon-btn" type="button" aria-label="تغییر پوسته" title="پوسته" data-i18n-aria="aria.theme" data-i18n-title="aria.theme">
+        <svg class="ico ico-sun"><use href="#i-sun"/></svg>
+        <svg class="ico ico-moon"><use href="#i-moon"/></svg>
+      </button>
+      <button id="settingsBtn" class="icon-btn" type="button" aria-label="تنظیمات" title="تنظیمات" aria-haspopup="dialog" aria-expanded="false" data-i18n-aria="aria.settings" data-i18n-title="aria.settings">
+        <svg class="ico"><use href="#i-sliders"/></svg>
+      </button>
+    </div>
+  </div>
 </header>
 
-<section id="start">
-  <label for="url">لینک کلاس ضبط‌شده رو بچسبون:</label>
-  <div class="row">
-    <input id="url" type="url" dir="ltr" placeholder="https://connect.example.org/recording/">
-    <button id="go">پخش با ۲ برابر</button>
-  </div>
-  <label class="chk"><input type="checkbox" id="light"> حالت کم‌مصرف برای لینک کلاس (صدا و اسلاید، بدون اشتراک صفحه)</label>
-  <div class="hint">
-    لینک ضبط Adobe Connect یا لینک مستقیم فایل ZIP
-    &nbsp;·&nbsp; یا فایل آفلاین Galex2x یا ZIP ضبط رو باز کن:
-    <label class="filelink">انتخاب فایل<input id="zipfile" type="file" accept=".zip,.galex" hidden></label>
-  </div>
-  <div id="status" class="status"></div>
-  <div class="bar" id="barwrap" hidden><div id="bar"></div></div>
-</section>
+<div class="app">
+  <main class="main">
 
-<section id="player" hidden>
-  <div id="stage">
-    <iframe id="deck" hidden></iframe>
-    <img id="slide" alt="">
-    <img id="screen" alt="" hidden>
-    <div id="card"></div>
-    <canvas id="board" width="1280" height="960"></canvas>
-    <div id="loading" hidden>در حال آماده‌سازی…</div>
+    <section id="start" class="start">
+      <div class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow"><svg class="ico"><use href="#i-sparkle"/></svg> <span data-i18n="hero.eyebrow">پلیر کلاس‌های ضبط‌شده</span></span>
+          <h1><span data-i18n="hero.pre">کلاس رو</span> <span class="grad" data-i18n="hero.grad">با سرعت خودت</span> <span data-i18n="hero.post">ببین</span></h1>
+          <p class="lede" data-i18n="hero.lede">لینک ضبط Adobe Connect رو بده؛ صدا، اسلایدها و نوشته‌های وایت‌بورد استاد همگام پخش می‌شن و استراحت‌های کلاس خودکار رد می‌شن.</p>
+          <ul class="chips">
+            <li><svg class="ico"><use href="#i-clock"/></svg> <span data-i18n="chip.speed">تا ۳ برابر</span></li>
+            <li><svg class="ico"><use href="#i-wave"/></svg> <span data-i18n="chip.trim">حذف خودکار استراحت</span></li>
+            <li><svg class="ico"><use href="#i-layers"/></svg> <span data-i18n="chip.slides">اسلاید همگام</span></li>
+            <li><svg class="ico"><use href="#i-download"/></svg> <span data-i18n="chip.offline">ذخیرهٔ آفلاین</span></li>
+          </ul>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <svg viewBox="0 0 460 330" width="100%" height="100%">
+            <defs>
+              <radialGradient id="artGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stop-color="#F6CE08" stop-opacity=".3"/>
+                <stop offset=".65" stop-color="#F0A72E" stop-opacity=".12"/>
+                <stop offset="1" stop-color="#F0A72E" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="artCard" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#1A1D2B"/><stop offset="1" stop-color="#0F1119"/>
+              </linearGradient>
+              <linearGradient id="artPlay" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#FFD93D"/><stop offset="1" stop-color="#F2B706"/>
+              </linearGradient>
+              <linearGradient id="artBar" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0" stop-color="#F6CE08" stop-opacity=".3"/>
+                <stop offset="1" stop-color="#F6CE08" stop-opacity=".95"/>
+              </linearGradient>
+            </defs>
+
+            <ellipse cx="238" cy="160" rx="210" ry="150" fill="url(#artGlow)"/>
+            <circle cx="238" cy="163" r="132" fill="none" stroke="#F6CE08" stroke-opacity=".18" stroke-dasharray="2 7"/>
+            <circle cx="238" cy="163" r="112" fill="none" stroke="#F6CE08" stroke-opacity=".1"/>
+
+            <g transform="rotate(-7 230 165)">
+              <rect x="96" y="86" width="268" height="168" rx="18" fill="url(#artCard)" stroke="#fff" stroke-opacity=".09"/>
+              <rect x="118" y="108" width="86" height="8" rx="4" fill="#fff" opacity=".22"/>
+              <rect x="118" y="124" width="130" height="5" rx="2.5" fill="#fff" opacity=".1"/>
+              <rect x="118" y="150" width="224" height="76" rx="10" fill="#0A0C13" stroke="#fff" stroke-opacity=".06"/>
+              <g opacity=".85">
+                <rect x="134" y="196" width="16" height="20" rx="3" fill="#E8A80C" opacity=".5"/>
+                <rect x="158" y="184" width="16" height="32" rx="3" fill="#F6CE08" opacity=".7"/>
+                <rect x="182" y="172" width="16" height="44" rx="3" fill="#F6CE08" opacity=".9"/>
+                <rect x="206" y="162" width="16" height="54" rx="3" fill="#FFD93D"/>
+                <rect x="230" y="178" width="16" height="38" rx="3" fill="#F6CE08" opacity=".75"/>
+                <rect x="254" y="190" width="16" height="26" rx="3" fill="#E8A80C" opacity=".6"/>
+                <rect x="278" y="182" width="16" height="34" rx="3" fill="#F6CE08" opacity=".65"/>
+              </g>
+            </g>
+
+            <g transform="rotate(4 250 175)">
+              <rect x="132" y="106" width="252" height="164" rx="18" fill="url(#artCard)" stroke="#fff" stroke-opacity=".12"/>
+              <rect x="154" y="128" width="72" height="7" rx="3.5" fill="#fff" opacity=".2"/>
+              <rect x="154" y="142" width="104" height="5" rx="2.5" fill="#fff" opacity=".09"/>
+              <rect x="154" y="160" width="208" height="88" rx="10" fill="#080A10" stroke="#fff" stroke-opacity=".05"/>
+              <circle cx="258" cy="204" r="27" fill="url(#artPlay)"/>
+              <circle cx="258" cy="204" r="27" fill="none" stroke="#fff" stroke-opacity=".25"/>
+              <path d="M252 193.5v21c0 1.1 1.2 1.8 2.2 1.2l16.6-10.5c.9-.6.9-2 0-2.5L254.2 192c-1-.6-2.2.1-2.2 1.5z" fill="#fff"/>
+              <rect x="154" y="258" width="112" height="6" rx="3" fill="url(#artBar)"/>
+              <rect x="154" y="258" width="74" height="6" rx="3" fill="#FFD93D" opacity=".9"/>
+            </g>
+
+            <g transform="rotate(6 348 118)">
+              <rect x="312" y="96" width="72" height="38" rx="12" fill="url(#artPlay)" stroke="#fff" stroke-opacity=".3"/>
+              <text x="348" y="121" text-anchor="middle" font-family="Vazirmatn, Segoe UI, Tahoma, sans-serif" font-size="19" font-weight="700" fill="#3a2a05">1×</text>
+            </g>
+
+            <g transform="rotate(-4 120 274)">
+              <rect x="72" y="256" width="96" height="36" rx="11" fill="#12141D" stroke="#fff" stroke-opacity=".12"/>
+              <g fill="#FFD93D">
+                <rect x="86" y="272" width="3" height="6" rx="1.5" opacity=".5"/>
+                <rect x="92" y="268" width="3" height="14" rx="1.5" opacity=".8"/>
+                <rect x="98" y="264" width="3" height="18" rx="1.5"/>
+                <rect x="104" y="270" width="3" height="12" rx="1.5" opacity=".7"/>
+                <rect x="110" y="266" width="3" height="16" rx="1.5" opacity=".9"/>
+                <rect x="116" y="273" width="3" height="10" rx="1.5" opacity=".6"/>
+                <rect x="122" y="269" width="3" height="14" rx="1.5" opacity=".75"/>
+                <rect x="128" y="265" width="3" height="18" rx="1.5" opacity=".9"/>
+                <rect x="134" y="271" width="3" height="12" rx="1.5" opacity=".55"/>
+              </g>
+              <rect x="144" y="272" width="14" height="4" rx="2" fill="#fff" opacity=".18"/>
+            </g>
+
+            <circle cx="330" cy="272" r="5" fill="#FFD93D"/>
+            <circle cx="330" cy="272" r="11" fill="none" stroke="#F6CE08" stroke-opacity=".35"/>
+            <path d="M330 261v-18" stroke="#F6CE08" stroke-opacity=".4" stroke-dasharray="2 4"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="import-card" id="importCard">
+        <div class="import-head">
+          <h2 data-i18n="import.title">شروع پخش</h2>
+          <span class="import-step" data-i18n="import.step">لینک یا فایل ضبط</span>
+        </div>
+
+        <div class="field-row">
+          <label class="url-field" for="url">
+            <svg class="ico url-ico"><use href="#i-link"/></svg>
+            <input id="url" type="url" dir="ltr" placeholder="https://connect.example.org/recording/" autocomplete="off" spellcheck="false" aria-label="لینک کلاس ضبط‌شده" data-i18n-placeholder="url.placeholder" data-i18n-aria="url.aria">
+            <kbd class="url-kbd">Enter</kbd>
+          </label>
+          <button id="go" class="btn btn-primary" type="button">
+            <svg class="ico"><use href="#i-play"/></svg>
+            <span data-i18n="go.label">پخش کلاس</span>
+          </button>
+        </div>
+
+        <div class="import-options">
+          <label class="switch">
+            <input type="checkbox" id="light">
+            <span class="switch-track"></span>
+            <span class="switch-text">
+              <span data-i18n="light.label">حالت کم‌مصرف</span>
+              <small data-i18n="light.sub">صدا و اسلاید، بدون اشتراک صفحه</small>
+            </span>
+          </label>
+          <span class="opt-sep" aria-hidden="true"></span>
+          <label class="filelink">
+            <svg class="ico"><use href="#i-file"/></svg>
+            <span data-i18n="import.file">انتخاب فایل ZIP یا Galex</span>
+            <input id="zipfile" type="file" accept=".zip,.galex" hidden>
+          </label>
+        </div>
+
+        <p class="hint" data-i18n="import.hint">لینک ضبط یا فایل ZIP مستقیم · فایل آفلاین Galex2x · یا فایل ZIP رو بکش و همین‌جا رها کن</p>
+
+        <div class="status-row" id="statusRow" hidden>
+          <span class="status-ico" aria-hidden="true">
+            <svg class="ico ico-info"><use href="#i-info"/></svg>
+            <svg class="ico ico-alert"><use href="#i-alert"/></svg>
+            <svg class="ico ico-check"><use href="#i-check"/></svg>
+          </span>
+          <div id="status" class="status" role="status" aria-live="polite"></div>
+          <span class="ring" id="loadRing" hidden>
+            <svg viewBox="0 0 60 60" width="44" height="44">
+              <circle class="ring-bg" cx="30" cy="30" r="25"/>
+              <circle class="ring-fg" id="ringFg" cx="30" cy="30" r="25"/>
+            </svg>
+            <span class="ring-pct" id="loadPct">۰٪</span>
+          </span>
+        </div>
+
+        <div class="bar" id="barwrap" hidden><div id="bar"></div></div>
+      </div>
+
+      <div class="steps" aria-label="مراحل استفاده" data-i18n-aria="steps.label">
+        <div class="step">
+          <span class="step-num" data-i18n="step.n1">۱</span>
+          <div><strong data-i18n="step1.title">لینک یا فایل رو بده</strong><p data-i18n="step1.desc">لینک ضبط Adobe Connect یا فایل ZIP و Galex.</p></div>
+        </div>
+        <div class="step">
+          <span class="step-num" data-i18n="step.n2">۲</span>
+          <div><strong data-i18n="step2.title">اسلایدها آماده می‌شن</strong><p data-i18n="step2.desc">صدا، اسلاید و نوشته‌های وایت‌بورد همگام می‌شن.</p></div>
+        </div>
+        <div class="step">
+          <span class="step-num" data-i18n="step.n3">۳</span>
+          <div><strong data-i18n="step3.title">با سرعت خودت ببین</strong><p data-i18n="step3.desc">از ۱٫۲۵ تا ۳ برابر، با حذف خودکار استراحت‌ها.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="player" class="player" hidden dir="ltr">
+      <div class="stage-shell">
+        <div class="stage-frame">
+        <div id="stage" class="stage">
+          <div id="paper" class="stage-paper" aria-hidden="true"></div>
+          <iframe id="deck" hidden></iframe>
+          <img id="slide" alt="">
+          <img id="screen" alt="" hidden>
+          <div id="card"></div>
+          <canvas id="board" width="1280" height="960"></canvas>
+          <div id="loading" hidden>در حال آماده‌سازی…</div>
+        </div>
+        </div>
+      </div>
+
+      <div class="transport">
+        <div class="timeline">
+          <span id="tcur" class="time" dir="ltr">0:00</span>
+          <div class="seek-wrap" id="seekWrap">
+            <div class="seek-track">
+              <div class="seek-buffered" id="buffered"></div>
+              <div class="seek-fill" id="seekFill"></div>
+            </div>
+            <input id="seek" type="range" min="0" max="1000" value="0" aria-label="نوار زمانی" data-i18n-aria="aria.timeline">
+            <div class="seek-tip" id="seekTip" hidden>0:00</div>
+          </div>
+          <span id="ttot" class="time" dir="ltr">0:00</span>
+        </div>
+
+        <div id="controls" class="controls">
+          <div class="ctl-side ctl-left">
+            <div class="volume-group">
+              <button id="muteBtn" class="icon-btn" type="button" aria-label="قطع صدا" title="قطع صدا">
+                <svg class="ico ico-vol-high"><use href="#i-vol-high"/></svg>
+                <svg class="ico ico-vol-low"><use href="#i-vol-low"/></svg>
+                <svg class="ico ico-vol-mute"><use href="#i-vol-mute"/></svg>
+              </button>
+              <div class="vol-wrap" id="volWrap">
+                <div class="vol-track"><div class="vol-fill" id="volFill"></div></div>
+                <input id="volume" type="range" min="0" max="100" value="100" aria-label="بلندی صدا" data-i18n-aria="aria.volume">
+                <div class="vol-tip" id="volTip" hidden>100%</div>
+              </div>
+            </div>
+            <label class="switch switch-sm trim-switch">
+              <input type="checkbox" id="trim" checked>
+              <span class="switch-track"></span>
+              <span class="switch-text" data-i18n="trim.label">حذف استراحت‌ها</span>
+            </label>
+          </div>
+
+          <div class="transport-group">
+            <button id="back15" class="icon-btn icon-btn-lg" type="button" aria-label="۱۵ ثانیه عقب" title="۱۵ ثانیه عقب" data-i18n-aria="aria.back" data-i18n-title="aria.back">
+              <svg class="ico"><use href="#i-rew15"/></svg>
+            </button>
+            <button id="play" class="play-btn" type="button" aria-label="پخش">
+              <svg class="ico ico-play"><use href="#i-play"/></svg>
+              <svg class="ico ico-pause"><use href="#i-pause"/></svg>
+            </button>
+            <button id="fwd15" class="icon-btn icon-btn-lg" type="button" aria-label="۱۵ ثانیه جلو" title="۱۵ ثانیه جلو" data-i18n-aria="aria.forward" data-i18n-title="aria.forward">
+              <svg class="ico"><use href="#i-fwd15"/></svg>
+            </button>
+          </div>
+
+          <div class="ctl-side ctl-right">
+            <div class="speed-group">
+              <span class="speed-label" data-i18n="speed.label">سرعت پخش</span>
+              <div id="speeds" class="speeds"></div>
+            </div>
+            <button id="saveClass" class="btn btn-ghost save-btn" type="button">
+              <svg class="ico"><use href="#i-download"/></svg>
+              <span data-i18n="save.label">ذخیرهٔ آفلاین</span>
+              <span id="saveSize" class="size-chip"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="meta-row">
+          <span id="torig" class="prep"></span>
+          <span id="prep" class="prep"></span>
+        </div>
+      </div>
+
+      <div id="saveRow" class="save-row">
+        <span class="save-ico" aria-hidden="true">
+          <svg class="ico ico-info"><use href="#i-info"/></svg>
+          <svg class="ico ico-check"><use href="#i-check"/></svg>
+          <svg class="ico ico-alert"><use href="#i-alert"/></svg>
+        </span>
+        <span id="saveStatus" role="status"></span>
+        <button id="cancelSave" class="btn btn-ghost btn-sm" hidden data-i18n="save.cancel">لغو دانلود</button>
+        <span class="save-shimmer" aria-hidden="true"></span>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <span data-i18n="foot.text">Galex2x · کلاس ضبط‌شدهٔ Adobe Connect با سرعت دلخواه</span>
+    <span class="foot-keys"><kbd>Space</kbd> <span data-i18n="foot.play">پخش/توقف</span> <i></i> <kbd>←</kbd><kbd>→</kbd> <span data-i18n="foot.jump">پرش ۱۵ ثانیه‌ای</span></span>
+  </footer>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<div id="settings" class="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <h2 id="settingsTitle" data-i18n="settings.title">تنظیمات</h2>
+      <button class="icon-btn" type="button" data-close aria-label="بستن" data-i18n-aria="aria.close">
+        <svg class="ico"><use href="#i-close"/></svg>
+      </button>
+    </div>
+
+    <div class="set-section">
+      <h3 data-i18n="set.appearance">ظاهر</h3>
+      <div class="theme-seg" id="themeSeg">
+        <button type="button" data-theme="dark">
+          <svg class="ico"><use href="#i-moon"/></svg>
+          <span data-i18n="theme.dark">تیره</span>
+        </button>
+        <button type="button" data-theme="light">
+          <svg class="ico"><use href="#i-sun"/></svg>
+          <span data-i18n="theme.light">روشن</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <h3 data-i18n="set.language">زبان</h3>
+      <div class="theme-seg lang-seg" id="langSeg">
+        <button type="button" data-lang="fa" lang="fa"><span class="lang-name">فارسی</span></button>
+        <button type="button" data-lang="en" lang="en"><span class="lang-name">English</span></button>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <h3 data-i18n="set.shortcuts">کلیدهای میان‌بر</h3>
+      <div class="set-row"><span data-i18n="shortcut.play">پخش / توقف</span><kbd>Space</kbd></div>
+      <div class="set-row"><span data-i18n="shortcut.jump">پرش ۱۵ ثانیه‌ای</span><span class="keys"><kbd>→</kbd><kbd>←</kbd></span></div>
+      <div class="set-row"><span data-i18n="shortcut.esc">بستن پنجرهٔ تنظیمات</span><kbd>Esc</kbd></div>
+    </div>
+
+    <div class="set-section">
+      <h3 data-i18n="set.about">درباره</h3>
+      <div class="set-row"><span>Galex2x</span><span class="muted" id="aboutVersion">نسخهٔ ۴</span></div>
+      <p class="about-text" data-i18n="about.text">صدا، اسلاید و وایت‌بورد استاد، همگام با کلاس ضبط‌شده؛ بدون سرور و کاملاً روی همین مرورگر.</p>
+    </div>
   </div>
-  <div id="seekrow">
-    <span id="tcur" dir="ltr">0:00</span>
-    <input id="seek" type="range" min="0" max="1000" value="0">
-    <span id="ttot" dir="ltr">0:00</span>
-  </div>
-  <div id="controls">
-    <button id="play" class="big">▶</button>
-    <button id="saveClass">دانلود آفلاین <span id="saveSize"></span></button>
-    <button id="back15">۱۵ ثانیه عقب</button>
-    <button id="fwd15">۱۵ ثانیه جلو</button>
-    <div id="speeds"></div>
-    <label class="chk"><input type="checkbox" id="trim" checked> حذف استراحت‌ها</label>
-    <span id="torig" class="prep"></span>
-    <span id="prep" class="prep"></span>
-  </div>
-  <div id="saveRow" class="note">
-    <span id="saveStatus" role="status"></span>
-    <button id="cancelSave" hidden>لغو دانلود</button>
-  </div>
-  <div id="note" class="note"></div>
-</section>
+</div>
 
 <audio id="audio" preload="auto"></audio>
+<script src="i18n.js"></script>
 <script type="module" src="player.js"></script>
 </body>
 </html>

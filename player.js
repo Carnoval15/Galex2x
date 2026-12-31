@@ -30,7 +30,7 @@ const S = {
   info: null, snaps: [], iv: [], dur: 0, title: '', host: '',
   slideImgs: {}, // ct -> {slideIndex: dataUrl}
   captureLog: [],
-  speed: 2, trim: true, playing: false,
+  speed: 1, trim: true, playing: false,
   chunk: -1, chunks: new Map(), gen: 0, wantTime: null,
   worker: null, workerReady: false, workerBusy: false, queue: [], lastVisualKey: '',
   deck: { ct: null, slide: -1, frameId: null, ready: false },
@@ -39,14 +39,78 @@ const S = {
 window.__galex = S;
 S._test = { captureAllSlides: () => captureAllSlides(), startFromUrl };
 
-function status(msg, err = false) {
-  const el = $('status');
-  el.textContent = msg;
-  el.className = 'status' + (err ? ' err' : '');
+const I = window.GalexI18n;
+const tr = (...args) => I.t(...args);
+const num = (n) => I.num(n);
+const RING_LEN = 2 * Math.PI * 25;
+
+let connMsg = { state: 'idle', key: 'conn.idle' };
+function renderConn() {
+  const el = $('connState');
+  if (!el) return;
+  el.dataset.state = connMsg.state;
+  const text = el.querySelector('span');
+  if (text) text.textContent = tr(connMsg.key);
 }
+function setConnState(state, key) {
+  if (connMsg.state === state && connMsg.key === key) return;
+  connMsg = { state, key };
+  renderConn();
+}
+
+let statusMsg = null;
+function renderStatus() {
+  const el = $('status');
+  const msg = statusMsg ? tr(statusMsg.key, ...statusMsg.args) : '';
+  el.textContent = msg;
+  el.className = 'status' + (statusMsg?.err ? ' err' : '');
+  const row = $('statusRow');
+  if (row) {
+    row.hidden = !msg;
+    row.classList.toggle('is-error', !!statusMsg?.err);
+    row.classList.toggle('is-ok', false);
+  }
+  const card = $('importCard');
+  if (card) {
+    card.classList.remove('has-error');
+    if (statusMsg?.err) {
+      void card.offsetWidth;
+      card.classList.add('has-error');
+    }
+  }
+}
+
+function setStatus(key, err = false, ...args) {
+  statusMsg = { key, err, args };
+  renderStatus();
+  setConnState(err ? 'error' : 'loading', err ? 'conn.error' : 'conn.loading');
+}
+
+function clearStatus() {
+  statusMsg = null;
+  renderStatus();
+  setConnState('idle', 'conn.idle');
+}
+
 function progress(frac) {
-  $('barwrap').hidden = frac == null;
-  if (frac != null) $('bar').style.width = Math.round(frac * 100) + '%';
+  const wrap = $('barwrap');
+  if (wrap) wrap.hidden = frac == null;
+  const ring = $('loadRing');
+  const pct = $('loadPct');
+  const on = frac != null;
+  if (on) {
+    const p = Math.max(0, Math.min(1, frac || 0));
+    $('bar').style.width = Math.round(p * 100) + '%';
+    if (ring) {
+      ring.hidden = false;
+      const fg = $('ringFg');
+      if (fg) fg.style.strokeDashoffset = String(RING_LEN * (1 - p));
+    }
+    if (pct) pct.textContent = tr('unit.percent', num(Math.round(p * 100)));
+  } else if (ring) {
+    ring.hidden = true;
+  }
+  document.body.classList.toggle('is-loading', on);
 }
 const fmt = (s) => {
   s = Math.max(0, Math.floor(s));
@@ -57,12 +121,12 @@ const fmt = (s) => {
 // ------------------------------------------------------------------ loading
 async function fetchZip(url) {
   const resp = await fetch(url, { credentials: 'include' });
-  if (!resp.ok) throw new Error('دانلود کلاس ناموفق بود (' + resp.status + ')');
+  if (!resp.ok) throw new Error(tr('err.downloadStatus', resp.status));
   if (resp.headers.get('content-type')?.includes('text/html')) {
     const html = await resp.text();
     if (/Adobe Connect Central Login|type=["']password["']/i.test(html))
-      throw new Error('این ضبط به ورود نیاز داره. اول توی همین مرورگر وارد سامانه شو و دوباره امتحان کن.');
-    throw new Error('سرور به‌جای فایل ضبط، صفحهٔ وب فرستاد. لینک و دسترسی به کلاس رو بررسی کن');
+      throw new Error(tr('err.login'));
+    throw new Error(tr('err.serverPage'));
   }
   const total = +resp.headers.get('content-length') || 0;
   const reader = resp.body.getReader();
@@ -73,7 +137,8 @@ async function fetchZip(url) {
     if (done) break;
     parts.push(value); got += value.length;
     if (total) {
-      status(`در حال گرفتن کلاس از سرور دانشگاه… ${(got / 1e6).toFixed(0)} از ${(total / 1e6).toFixed(0)} مگ`);
+      setStatus('msg.fetchProgress', false,
+        (got / 1e6).toFixed(0), (total / 1e6).toFixed(0));
       progress(got / total);
     }
   }
@@ -88,7 +153,7 @@ function recordingUrls(raw) {
   const input = raw.trim();
   const url = new URL(/^[a-z][\w+.-]*:\/\//i.test(input) ? input : 'https://' + input);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
-    throw new Error('لینک کلاس باید با http یا https شروع بشه');
+    throw new Error(tr('err.http'));
   url.hash = '';
   const zip = new URL(url);
   const direct = /\.zip$/i.test(url.pathname);
@@ -109,9 +174,9 @@ async function startFromUrl(raw) {
   if (IS_EXT) {
     const origin = url.protocol + '//' + url.hostname + '/*';
     const allowed = await chrome.permissions.request({ origins: [origin] });
-    if (!allowed) throw new Error('برای دانلود کلاس، دسترسی به همین سایت رو بده');
+    if (!allowed) throw new Error(tr('err.permission'));
   }
-  status('در حال باز کردن لینک کلاس…');
+  setStatus('msg.opening');
   try {
     const page = direct ? '' : await (await fetch(url, { credentials: 'include' })).text();
     const m = page.match(/<title>(.*?)<\/title>/s);
@@ -122,15 +187,16 @@ async function startFromUrl(raw) {
     }
   } catch (e) {}
   if ($('light').checked) {
-    status('در حال بررسی حجم صدا و اسلایدها…');
+    setStatus('msg.checkingLight');
     const files = await fetchLightRecording(zip, (received, total) => {
-      status(`حالت کم‌مصرف · ${(received / 1e6).toFixed(1)} از ${(total / 1e6).toFixed(1)} مگابایت`);
+      setStatus('msg.lightProgress', false,
+        (received / 1e6).toFixed(1), (total / 1e6).toFixed(1));
       progress(received / total);
     });
     progress(null);
     await startFromFiles(files, true);
   } else {
-    status('در حال آماده‌سازی شروع پخش…');
+    setStatus('msg.preparingStream');
     let archive;
     try {
       archive = await openStreamRecording(zip, (got, total) => progress(got / total));
@@ -148,7 +214,7 @@ async function startFromUrl(raw) {
 }
 
 async function startFromZip(buf) {
-  status('در حال آماده‌سازی کلاس…');
+  setStatus('msg.preparingClass');
   await startFromFiles(await unzip(buf));
 }
 
@@ -157,8 +223,8 @@ async function startFromFiles(files, light = false, offline = false, archive = n
   S.archive = archive;
   CHUNK = archive ? 30 : 240;
   if (!S.info.audio.length)
-    throw new Error('صدایی توی این ضبط پیدا نشد؛ مطمئنی لینک کلاس ضبط‌شده‌ست؟');
-  if (!S.title) S.title = 'کلاس ضبط‌شده';
+    throw new Error(tr('err.noAudio'));
+  if (!S.title) S.title = tr('meta.default');
   S.snaps = buildSnapshots(S.info);
   S.light = light;
   S.offline = offline;
@@ -192,14 +258,13 @@ async function startFromFiles(files, light = false, offline = false, archive = n
   setupTimeline();
   initWorker();
   $('start').hidden = true;
-  $('topbar').hidden = true;
   $('player').hidden = false;
-  const notes = [];
-  if (archive) notes.push('پخش مرحله‌ای فعاله. برای ذخیرهٔ کامل کلاس، دانلود آفلاین رو بزن.');
-  if (light) notes.push('حالت کم‌مصرف فعاله. تصویر اشتراک صفحه پخش نمی‌شه.');
-  if (S.info.screenshare.length)
-    notes.push('این کلاس اشتراک صفحهٔ نمایش داره؛ صفحهٔ استاد هم همگام با صدا نشون داده می‌شه.');
-  $('note').textContent = notes.join(' ');
+  document.body.classList.add('is-player');
+  const newBtn = $('newBtn');
+  if (newBtn) newBtn.hidden = false;
+  setSession(S.title, S.host);
+  setConnState('ready', 'conn.ready');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
   // live animated deck inside the player when possible: no capture pass
   S.liveDeck = IS_EXT && !!S.host &&
     Object.values(S.info.docs).some((d) => d.presenterPath);
@@ -217,26 +282,26 @@ async function startFromFiles(files, light = false, offline = false, archive = n
     .reduce((n, d) => n + Object.keys(d).length, 0);
   if (!got && S.host && Object.keys(S.info.docs).length) {
     const why = [...new Set(S.captureLog)].slice(0, 2).join(' | ');
-    $('note').textContent += ' اسلایدها گرفته نشدن' +
-      (why ? ' (' + why + ')' : '') + '؛ به‌جاش اسم اسلاید نشون داده می‌شه.';
     if (IS_EXT) {
-      const btn = document.createElement('button');
-      btn.textContent = 'تلاش دوباره با اجازهٔ اسکرین‌شات';
-      btn.style.marginInlineStart = '10px';
-      btn.onclick = async () => {
-        btn.disabled = true;
-        try {
-          await chrome.permissions.request({ origins: ['<all_urls>'] });
-          S.captureLog = [];
-          await captureAllSlides();
-          S.lastVisualKey = '';
-          btn.textContent = 'انجام شد ✓';
-        } catch (e) {
-          btn.textContent = 'نشد: ' + e.message;
-          btn.disabled = false;
-        }
-      };
-      $('note').appendChild(btn);
+      toast(tr('note.captureFailed', why), 'info', {
+        label: tr('btn.retryScreenshot'),
+        onClick: async (btn) => {
+          btn.disabled = true;
+          try {
+            await chrome.permissions.request({ origins: ['<all_urls>'] });
+            S.captureLog = [];
+            await captureAllSlides();
+            S.lastVisualKey = '';
+            btn.textContent = tr('btn.done');
+            btn.disabled = false;
+          } catch (e) {
+            btn.textContent = tr('err.failedWith', e.message);
+            btn.disabled = false;
+          }
+        },
+      });
+    } else {
+      toast(tr('note.captureFailed', why), 'info');
     }
   }
   S.lastVisualKey = '';
@@ -260,6 +325,8 @@ function setupTimeline() {
   S.framesAsked.clear();
   S.chunk = -1;
   $('ttot').textContent = fmt(S.dur);
+  const buffered = $('buffered');
+  if (buffered) buffered.innerHTML = '';
   updatePrep();
 }
 
@@ -364,8 +431,7 @@ async function pumpQueue() {
       } catch (error) {
         c.status = 'error';
         S.workerBusy = false;
-        $('loading').textContent = 'دریافت این بخش ناموفق بود. برای تلاش دوباره پخش رو بزن.';
-        $('loading').hidden = false;
+        setLoading('msg.chunkFailed');
         return;
       }
       if (c.gen !== S.gen) {
@@ -397,7 +463,8 @@ function queueChunks(from = 0) {
 function updatePrep() {
   const n = Math.ceil(S.dur / CHUNK);
   const ready = [...S.chunks.values()].filter((c) => c.gen === S.gen && c.status === 'ready').length;
-  $('prep').textContent = n ? `آماده‌شده: ${ready} از ${n} بخش` : '';
+  $('prep').textContent = n ? tr('prep.ready', ready, n) : '';
+  updateBuffered();
 }
 
 // ------------------------------------------------------------------ slides
@@ -410,12 +477,12 @@ function usedSlides() {
 
 // Runs inside the presenter tab: clicks through the needed slides and asks
 // the player page to screenshot each one.
-function presenterDriver(slides, label) {
+function presenterDriver(slides, label, strings) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:auto 16px 16px auto;z-index:99999;background:#16161c;color:#f0c85a;' +
     'padding:12px 18px;border-radius:12px;font:16px Tahoma;direction:rtl;box-shadow:0 4px 24px rgba(0,0,0,.4)';
-  overlay.textContent = 'Galex2x: در حال آماده‌سازی اسلایدهای ' + label + '… این تب رو نبند';
+  overlay.textContent = strings.prep.replace('{label}', label);
   document.body.appendChild(overlay);
   const send = (msg) => new Promise((res) => chrome.runtime.sendMessage(msg, res));
   (async () => {
@@ -453,7 +520,8 @@ function presenterDriver(slides, label) {
     // builds are clicked through, right before compositing
     for (let k = 0; k < slides.length; k++) {
       const i = slides[k];
-      overlay.textContent = `Galex2x: اسلاید ${k + 1} از ${slides.length} (${label})… این تب رو نبند`;
+      overlay.textContent = strings.slide
+        .replace('{i}', k + 1).replace('{n}', slides.length).replace('{label}', label);
       if (items[i]) items[i].click();
       await sleep(1800);
       // slide builds appear on click, not just with time: click through
@@ -553,14 +621,14 @@ function presenterDriver(slides, label) {
       overlay.style.display = '';
       pauseDeck(); // resume for the next slide's builds
     }
-    overlay.textContent = 'Galex2x: اسلایدها آماده شدن ✓';
+    overlay.textContent = strings.done;
     await send({ type: 'galex-done' });
   })().catch((e) => send({ type: 'galex-done', error: String(e && e.message || e) }));
 }
 
 async function captureDocSlides(ct, slides) {
   const doc = S.info.docs[ct];
-  if (!doc.slug || !S.host) throw new Error('لینک اسلاید پیدا نشد');
+  if (!doc.slug || !S.host) throw new Error(tr('err.slideLink'));
   if (ANDROID) {
     // the app shell opens the presenter in a second WebView, screenshots
     // each slide natively and streams the images back through callbacks
@@ -587,14 +655,14 @@ async function captureDocSlides(ct, slides) {
   S.slideImgs[ct] = S.slideImgs[ct] || {};
   try {
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('زمان آماده‌سازی اسلاید تموم شد')), 10 * 60 * 1000);
+      const timer = setTimeout(() => reject(new Error(tr('err.slideTimeout'))), 10 * 60 * 1000);
       let rect = null, dpr = 1;
       const listener = async (msg, sender, sendResponse) => {
         if (!sender.tab || sender.tab.id !== tab.id) return;
         if (msg.type === 'galex-hello') { rect = msg.rect; dpr = msg.dpr; sendResponse({ ok: true }); }
         else if (msg.type === 'galex-shot') {
-          if (msg.shotError) S.captureLog.push('ساخت تصویر: ' + msg.shotError);
-          if (!msg.items) S.captureLog.push('فهرست اسلایدها توی صفحهٔ ارائه پیدا نشد');
+          if (msg.shotError) S.captureLog.push(tr('log.shot', msg.shotError));
+          if (!msg.items) S.captureLog.push(tr('log.noOutline'));
           // screenshot first: pixel-perfect, embedded videos included.
           // composite is only the fallback when permission was denied
           try {
@@ -602,7 +670,7 @@ async function captureDocSlides(ct, slides) {
             S.slideImgs[ct][msg.slide] = await cropShot(shot, rect, dpr);
           } catch (e) {
             if (msg.dataUrl) S.slideImgs[ct][msg.slide] = msg.dataUrl;
-            else S.captureLog.push('اسکرین‌شات: ' + e.message);
+            else S.captureLog.push(tr('log.screenshot', e.message));
           }
           sendResponse({ ok: true });
         } else if (msg.type === 'galex-done') {
@@ -620,7 +688,11 @@ async function captureDocSlides(ct, slides) {
         chrome.scripting.executeScript({
           target: { tabId: tab.id },
           func: presenterDriver,
-          args: [slides, doc.name],
+          args: [slides, doc.name, {
+            prep: tr('presenter.prep'),
+            slide: tr('presenter.slide'),
+            done: tr('presenter.done'),
+          }],
         }).catch((e) => { clearTimeout(timer); reject(e); });
       };
       const onUpdated = (tabId, info) => {
@@ -669,13 +741,21 @@ function fitDeck() {
 }
 window.addEventListener('resize', fitDeck);
 
+function setStageRatio(ratio, numeric) {
+  const stage = $('stage');
+  if (!stage) return;
+  stage.style.aspectRatio = ratio;
+  stage.style.setProperty('--ar', String(numeric));
+  $('player').style.setProperty('--ar', String(numeric));
+}
+
 async function setupDeck(ct, slide) {
   const doc = S.info.docs[ct];
   clearTimeout(S.deck.timeout);
   const state = S.deck = { ct, slide, frameId: null, ready: false, attempt: 0 };
   const deck = $('deck');
   deck.hidden = false;
-  $('stage').style.aspectRatio = '1011 / 569';
+  setStageRatio('1011 / 569', 1011 / 569);
   fitDeck();
   const tab = await chrome.tabs.getCurrent().catch(() => null);
   if (S.deck !== state) return;
@@ -770,15 +850,14 @@ function playAt(t, autoplay = true) {
   if (!c || c.status !== 'ready') {
     S.wantTime = t;
     audio.pause();
-    $('loading').textContent = 'در حال آماده‌سازی…';
-    $('loading').hidden = false;
+    setLoading('msg.preparing');
     requestChunk(id, true);
     requestChunk(id + 1);
     updateUI(t);
     deckSync(false); // audio waiting: slides wait too
     return;
   }
-  $('loading').hidden = true;
+  hideLoading();
   S.wantTime = null;
   if (S.chunk !== id || audio.src !== c.url) {
     S.chunk = id;
@@ -801,7 +880,15 @@ function currentTime() {
   return S.chunk < 0 ? 0 : S.chunk * CHUNK + (audio.currentTime || 0);
 }
 
-function syncPlayBtn() { $('play').textContent = S.playing && !audio.paused ? '❚❚' : '▶'; }
+function syncPlayBtn() {
+  const on = S.playing && !audio.paused;
+  const btn = $('play');
+  btn.classList.toggle('is-playing', on);
+  btn.setAttribute('aria-label', on ? tr('play.pause') : tr('play.play'));
+  btn.title = on ? tr('play.title.pause') : tr('play.title.play');
+  if (!$('player').hidden)
+    setConnState(on ? 'playing' : 'ready', on ? 'conn.playing' : 'conn.ready');
+}
 
 function updateUI(t) {
   $('tcur').textContent = fmt(t);
@@ -810,9 +897,12 @@ function updateUI(t) {
   const orig = trimToOrig(S.iv, t);
   const torig = $('torig');
   if (torig) torig.textContent = S.trim && Math.abs(orig - t) > 5
-    ? 'زمان اصلی کلاس: ' + fmt(orig) : '';
-  if (document.activeElement !== $('seek'))
-    $('seek').value = S.dur ? Math.round(t / S.dur * 1000) : 0;
+    ? tr('meta.originalTime', fmt(orig)) : '';
+  const seek = $('seek');
+  if (document.activeElement !== seek)
+    seek.value = S.dur ? Math.round(t / S.dur * 1000) : 0;
+  $('seekWrap').style.setProperty('--p',
+    (S.dur ? Math.min(100, t / S.dur * 100) : 0) + '%');
   renderVisual(orig);
 }
 
@@ -885,7 +975,7 @@ async function showPdf(doc, slide) {
     const pdf = await doc.pdfDocument;
     if (slide >= pdf.numPages) {
       if (S.pdfRequest === request)
-        $('card').textContent = 'صفحهٔ ' + (slide + 1) + ' در این PDF وجود نداره.';
+        $('card').textContent = tr('pdf.pageMissing', slide + 1);
       return;
     }
     const page = await pdf.getPage(slide + 1);
@@ -903,7 +993,7 @@ async function showPdf(doc, slide) {
   } catch {
     if (S.pdfRequest !== request) return;
     const card = $('card');
-    card.textContent = 'فایل PDF در دسترس نیست. فایل اصلی رو انتخاب کن.';
+    card.textContent = tr('pdf.unavailable');
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.pdf';
@@ -954,7 +1044,7 @@ function renderVisual(origT) {
       $('deck').hidden = true;
       img.style.display = 'none'; card.style.display = 'none';
       $('stage').style.background = '#000';
-      $('stage').style.aspectRatio = '16 / 9';
+      setStageRatio('16 / 9', 16 / 9);
     }
   } else {
     $('screen').hidden = true;
@@ -967,23 +1057,23 @@ function renderVisual(origT) {
     $('deck').hidden = true;
     img.style.display = 'none';
     card.style.display = 'flex';
-    card.textContent = 'در حال بارگذاری صفحهٔ ' + (st.slide + 1) + '…';
+    card.textContent = tr('pdf.loading', st.slide + 1);
     showPdf(doc, st.slide);
   } else if (S.liveDeck && doc?.presenterPath) {
     if (S.deck.ct !== st.ct) setupDeck(st.ct, st.slide);
-    $('stage').style.aspectRatio = '1011 / 569';
+    setStageRatio('1011 / 569', 1011 / 569);
     deckGoto(st.slide, S.playing && S.wantTime == null, st.animMs);
     $('deck').hidden = false;
     img.style.display = 'none';
     card.style.display = S.deck.visible ? 'none' : 'flex';
     if (!S.deck.visible) {
-      const status = S.deck.failed ? 'نمایش اسلاید ممکن نشد.'
-        : S.deck.attempt > 1 ? 'در حال تلاش دوباره برای نمایش ارائه…'
-        : 'در حال بارگذاری ارائه…';
-      card.textContent = doc.name + ' — اسلاید ' + (st.slide + 1) + ' | ' + status;
+      const status = S.deck.failed ? tr('deck.failed')
+        : S.deck.attempt > 1 ? tr('deck.retrying')
+        : tr('deck.loading');
+      card.textContent = tr('deck.card', doc.name, st.slide + 1, status);
       if (S.deck.failed) {
         const retry = document.createElement('button');
-        retry.textContent = 'تلاش دوباره';
+        retry.textContent = tr('btn.retry');
         retry.onclick = () => {
           setupDeck(st.ct, st.slide);
           S.lastVisualKey = '';
@@ -1001,8 +1091,8 @@ function renderVisual(origT) {
       img.src = shot;
     } else if (!S.info.wb.has(st.ct)) {
       card.style.display = 'flex';
-      card.textContent = doc ? doc.name + ' — اسلاید ' + (st.slide + 1)
-        : S.title + ' — تصویر ارائه در دسترس نیست';
+      card.textContent = doc ? tr('deck.noSlide', doc.name, st.slide + 1)
+        : tr('deck.noImage', S.title);
     }
   }
   const canvas = $('board');
@@ -1044,8 +1134,14 @@ $('back15').onclick = () => playAt(currentTime() - 15, S.playing);
 $('fwd15').onclick = () => playAt(currentTime() + 15, S.playing);
 $('seek').addEventListener('change', (e) =>
   playAt(e.target.value / 1000 * S.dur, S.playing));
+$('seek').addEventListener('input', (e) => {
+  $('seekWrap').style.setProperty('--p', Math.min(100, e.target.value / 10) + '%');
+});
+$('seek').addEventListener('pointermove', (e) => updateSeekTip(e.clientX));
+$('seek').addEventListener('pointerleave', () => updateSeekTip());
 document.addEventListener('keydown', (e) => {
   if ($('player').hidden || S.capturing || e.target.tagName === 'INPUT') return;
+  if (!$('settings').hidden) return;
   if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
   else if (e.code === 'ArrowLeft') playAt(currentTime() + 15, S.playing);
   else if (e.code === 'ArrowRight') playAt(currentTime() - 15, S.playing);
@@ -1053,16 +1149,26 @@ document.addEventListener('keydown', (e) => {
 
 for (const sp of SPEEDS) {
   const b = document.createElement('button');
+  b.type = 'button';
   b.textContent = sp + '×';
-  if (sp === S.speed) b.className = 'on';
+  b.className = sp === S.speed ? 'on' : '';
+  if (sp === 1) b.classList.add('is-default');
+  b.setAttribute('aria-label', tr('speed.aria', sp));
+  b.dataset.speed = sp;
   b.onclick = () => {
     S.speed = sp;
     audio.playbackRate = sp;
     deckSync();
-    [...$('speeds').children].forEach((x) => x.classList.toggle('on', x === b));
+    [...$('speeds').children].forEach((x) => {
+      x.classList.toggle('on', x === b);
+      x.classList.remove('picked');
+    });
+    b.classList.add('picked');
+    setTimeout(() => b.classList.remove('picked'), 340);
   };
   $('speeds').appendChild(b);
 }
+updateSpeedLabels();
 
 $('trim').onchange = (e) => {
   const orig = trimToOrig(S.iv, currentTime());
@@ -1079,13 +1185,14 @@ function stageKey(st) {
 }
 
 function updateSaveSize() {
+  if (!S.savedFiles) return;
   const sizes = new Map([...S.savedFiles].map(([name, data]) => [name, data.size]));
   let estimated = false;
   if (S.archive) {
     for (const item of [...S.info.audio, ...S.info.screenshare])
       sizes.set(item.entry.name, item.entry.rawSize);
   }
-  for (const [ct, stages] of S.saveDocs) {
+  for (const [ct, stages] of S.saveDocs || []) {
     const doc = S.info.docs[ct];
     if (doc.pdf) {
       const size = doc.pdfFile?.size ?? doc.pdfBytes?.byteLength;
@@ -1100,9 +1207,11 @@ function updateSaveSize() {
     }
   }
   const bytes = classSize(S.title, sizes, S.light);
-  const mb = (bytes / 1e6).toLocaleString('fa-IR', { maximumFractionDigits: 1 });
-  const label = bytes < 100000 ? 'کمتر از ۰٫۱' : (estimated ? 'حدود ' : '') + mb;
-  $('saveSize').textContent = label + ' مگابایت';
+  const mb = (bytes / 1e6).toLocaleString(I.lang === 'fa' ? 'fa-IR' : 'en-US',
+    { maximumFractionDigits: 1 });
+  const label = bytes < 100000 ? tr('save.sizeUnder')
+    : estimated ? tr('save.sizeAbout', mb) : tr('save.sizeExact', mb);
+  $('saveSize').textContent = label;
 }
 
 let saveController;
@@ -1129,7 +1238,7 @@ async function downloadClass(file, filename, signal) {
           if (state !== 'complete' && state !== 'interrupted') return;
           chrome.downloads.onChanged.removeListener(changed);
           if (state === 'complete') resolve();
-          else reject(new Error('دانلود متوقف شد.'));
+          else reject(new Error(tr('save.interrupted')));
         };
         const changed = event => { if (event.id === id) finish(event.state?.current); };
         chrome.downloads.onChanged.addListener(changed);
@@ -1166,7 +1275,7 @@ async function captureStages(doc, stages, files, signal) {
     signal.throwIfAborted();
     await new Promise(resolve => setTimeout(resolve, 200));
   }
-  if (!state.ready) throw new Error('ارائه آماده نشد');
+  if (!state.ready) throw new Error(tr('err.deckNotReady'));
   let captured = 0;
   for (const [key, st] of pending) {
     signal.throwIfAborted();
@@ -1175,10 +1284,10 @@ async function captureStages(doc, stages, files, signal) {
     }, { frameId: state.frameId });
     const image = await untilCancelled(message, signal);
     signal.throwIfAborted();
-    if (!image?.startsWith('data:image/jpeg;')) throw new Error('تصویر اسلاید آماده نشد');
+    if (!image?.startsWith('data:image/jpeg;')) throw new Error(tr('err.slideImage'));
     files.set(key, await (await fetch(image)).blob());
     captured++;
-    $('saveStatus').textContent = 'ذخیرهٔ اسلایدهای ' + doc.name + ' · ' + captured + ' از ' + pending.length;
+    setSaveStatus('save.slides', 'busy', doc.name, captured, pending.length);
   }
 }
 
@@ -1190,7 +1299,7 @@ $('saveClass').onclick = async () => {
   button.disabled = true;
   $('cancelSave').hidden = false;
   let resume = false;
-  $('saveStatus').textContent = 'در حال آماده‌سازی فایل آفلاین…';
+  setSaveStatus('save.preparing', 'busy');
   let files;
   let missing = false;
   try {
@@ -1198,7 +1307,7 @@ $('saveClass').onclick = async () => {
       const readers = [...S.readers.values()];
       for (const [i, reader] of readers.entries()) {
         if (reader.complete) continue;
-        $('saveStatus').textContent = 'دریافت فایل آفلاین · بخش ' + (i + 1) + ' از ' + readers.length;
+        setSaveStatus('save.part', 'busy', i + 1, readers.length);
         while (!reader.complete) {
           const next = (reader.cursor?.duration || 0) + 60;
           await reader.ensure(next, signal);
@@ -1213,11 +1322,11 @@ $('saveClass').onclick = async () => {
       $('controls').inert = true;
       $('seek').disabled = true;
       $('card').style.display = 'flex';
-      $('card').textContent = 'در حال ذخیرهٔ مراحل اسلایدها…';
+      $('card').textContent = tr('save.stages');
       S.capturing = true;
     }
     files = new Map(S.savedFiles);
-    for (const [ct, stages] of S.saveDocs) {
+    for (const [ct, stages] of S.saveDocs || []) {
       signal.throwIfAborted();
       const doc = S.info.docs[ct];
       try {
@@ -1244,16 +1353,14 @@ $('saveClass').onclick = async () => {
     signal.throwIfAborted();
     const file = packClass(S.title, files, S.light);
     const filename = S.title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 100) + '.galex';
-    $('saveStatus').textContent = 'در حال دانلود فایل آفلاین…';
+    setSaveStatus('save.downloading', 'busy');
     await downloadClass(file, filename, signal);
     for (const [name, data] of files) S.savedFiles.set(name, data);
-    $('saveStatus').textContent = missing
-      ? 'فایل آماده شد، اما بعضی اسلایدها در دسترس نبودن.'
-      : 'برای پخش آفلاین، فایل .galex رو از صفحهٔ اول افزونه باز کن.';
+    setSaveStatus(missing ? 'save.partial' : 'save.done', missing ? 'warn' : 'ok');
   } catch (error) {
-    $('saveStatus').textContent = signal.aborted
-      ? 'دانلود لغو شد.'
-      : 'ساخت فایل آفلاین ناموفق بود. ' + error.message;
+    setSaveStatus(signal.aborted ? 'save.cancelled' : 'save.failed',
+      signal.aborted ? 'warn' : 'error',
+      ...(signal.aborted ? [] : [error.message]));
   } finally {
     saveController = null;
     $('cancelSave').hidden = true;
@@ -1273,24 +1380,415 @@ $('saveClass').onclick = async () => {
 // -------------------------------------------------------------------- start
 $('go').onclick = async () => {
   const url = $('url').value;
-  if (!url.trim()) { status('اول لینک کلاس رو بچسبون', true); return; }
+  if (!url.trim()) { setStatus('err.firstLink', true); $('url').focus(); return; }
   $('go').disabled = true;
   try { await startFromUrl(url); }
-  catch (e) { progress(null); status('نشد: ' + e.message, true); $('go').disabled = false; }
+  catch (e) {
+    progress(null);
+    const message = /failed to fetch|networkerror|load failed/i.test(e.message);
+    setStatus(message ? 'err.network' : 'err.failedWith', true,
+      ...(message ? [] : [e.message]));
+    $('go').disabled = false;
+  }
 };
 $('url').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('go').click(); });
 $('zipfile').onchange = async (e) => {
   const f = e.target.files[0];
-  if (!f) return;
+  e.target.value = '';
+  await loadLocalFile(f);
+};
+
+// ------------------------------------------------------------- presentation
+// Everything below only reads/writes DOM state; the playback engine above
+// stays untouched.
+
+function setSession(title, host) {
+  const bar = $('sessionBar');
+  if (!bar) return;
+  const name = title || tr('meta.default');
+  bar.hidden = false;
+  $('sessionTitle').textContent = name;
+  $('sessionHost').textContent = host ? host.replace(/^https?:\/\//, '') : '';
+  document.title = name + ' — Galex2x';
+}
+
+let saveMsg = null;
+
+function setSaveStatus(key, kind = '', ...args) {
+  saveMsg = { key, kind, args };
+  renderSave();
+}
+
+function renderSave() {
+  const el = $('saveStatus');
+  if (!el || !saveMsg) return;
+  const text = tr(saveMsg.key, ...saveMsg.args);
+  el.textContent = text;
+  const row = $('saveRow');
+  row.classList.toggle('is-busy', saveMsg.kind === 'busy');
+  row.classList.toggle('is-ok', saveMsg.kind === 'ok');
+  row.classList.toggle('is-warn', saveMsg.kind === 'warn');
+  row.classList.toggle('is-error', saveMsg.kind === 'error');
+  if (saveMsg.kind === 'ok') toast(text, 'success');
+  else if (saveMsg.kind === 'warn') toast(text, 'info');
+  else if (saveMsg.kind === 'error') toast(text, 'error');
+}
+
+function updateBuffered() {
+  const wrap = $('buffered');
+  if (!wrap) return;
+  if (!S.dur) { wrap.innerHTML = ''; return; }
+  const n = Math.ceil(S.dur / CHUNK);
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    const c = S.chunks.get(i);
+    if (!c || c.gen !== S.gen || c.status !== 'ready') continue;
+    const start = i * CHUNK / S.dur * 100;
+    const width = Math.min(100, (i * CHUNK + CHUNK) / S.dur * 100) - start;
+    html += '<i style="inset-inline-start:' + start.toFixed(2) + '%;width:' +
+      width.toFixed(2) + '%"></i>';
+  }
+  wrap.innerHTML = html;
+}
+
+function updateSeekTip(clientX) {
+  const tip = $('seekTip');
+  if (!tip) return;
+  if (clientX == null) { tip.hidden = true; return; }
+  const seek = $('seek');
+  const rect = seek.getBoundingClientRect();
+  if (!rect.width) return;
+  const rtl = getComputedStyle(seek).direction === 'rtl';
+  const offset = rtl ? rect.right - clientX : clientX - rect.left;
+  const frac = Math.min(1, Math.max(0, offset / rect.width));
+  tip.hidden = false;
+  tip.textContent = fmt(frac * S.dur);
+  tip.style.left = Math.min(rect.width - 14, Math.max(14, offset)) + 'px';
+}
+
+async function loadLocalFile(file) {
+  if (!file) return;
+  if (!/\.(zip|galex)$/i.test(file.name)) {
+    setStatus('err.fileType', true);
+    toast(tr('err.unsupportedFile'), 'error');
+    return;
+  }
   S.host = '';
   S.session = null;
   S.title = '';
   try {
-    if (/\.galex$/i.test(f.name)) {
-      const saved = await unpackClass(f);
+    if (/\.galex$/i.test(file.name)) {
+      const saved = await unpackClass(file);
       S.title = saved.title;
       await startFromFiles(saved.files, saved.light, true);
-    } else await startFromZip(await f.arrayBuffer());
+    } else await startFromZip(await file.arrayBuffer());
+  } catch (err) {
+    progress(null);
+    setStatus('err.failedWith', true, err.message);
   }
-  catch (err) { status('نشد: ' + err.message, true); }
+}
+
+// ------------------------------------------------------------------ toasts
+function toast(message, kind = 'info', action = null) {
+  const host = $('toasts');
+  if (!host || !message) return;
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind + (action ? ' has-action' : '');
+  const icon = kind === 'success' ? '#i-check' : kind === 'error' ? '#i-alert' : '#i-info';
+  el.innerHTML = '<svg class="ico" aria-hidden="true"><use href="' + icon + '"/></svg><span></span>';
+  el.querySelector('span').textContent = message;
+  let killed = false;
+  let timer = 0;
+  const kill = () => {
+    if (killed) return;
+    killed = true;
+    clearTimeout(timer);
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 220);
+  };
+  if (action) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = action.label;
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      clearTimeout(timer);
+      action.onClick(btn);
+    };
+    el.appendChild(btn);
+  }
+  el.addEventListener('click', kill);
+  timer = setTimeout(kill, action ? 12000 : kind === 'error' ? 6500 : 4200);
+  host.appendChild(el);
+}
+
+// ------------------------------------------------------------------ theme
+const THEME_KEY = 'galex-theme';
+
+function applyTheme(theme, persist = true) {
+  const value = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = value;
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) meta.content = value;
+  if (persist) {
+    try { localStorage.setItem(THEME_KEY, value); } catch (e) { /* private mode */ }
+    if (IS_EXT) chrome.storage.local.set({ theme: value }).catch(() => {});
+  }
+  document.querySelectorAll('#themeSeg [data-theme]').forEach((b) =>
+    b.classList.toggle('on', b.dataset.theme === value));
+}
+
+(function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (e) { /* ignore */ }
+  if (saved === 'light' || saved === 'dark') applyTheme(saved, false);
+  if (IS_EXT) {
+    chrome.storage.local.get('theme').then(({ theme }) => {
+      if (theme === 'light' || theme === 'dark') applyTheme(theme, false);
+    }).catch(() => {});
+  }
+})();
+
+$('themeBtn').onclick = () =>
+  applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+
+$('themeSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-theme]');
+  if (b) applyTheme(b.dataset.theme);
+});
+
+// ---------------------------------------------------------------- settings
+let settingsTimer;
+function openSettings() {
+  const modal = $('settings');
+  clearTimeout(settingsTimer);
+  modal.hidden = false;
+  requestAnimationFrame(() => modal.classList.add('open'));
+  $('settingsBtn').setAttribute('aria-expanded', 'true');
+}
+function closeSettings() {
+  const modal = $('settings');
+  if (modal.hidden) return;
+  modal.classList.remove('open');
+  $('settingsBtn').setAttribute('aria-expanded', 'false');
+  settingsTimer = setTimeout(() => { modal.hidden = true; }, 200);
+}
+$('settingsBtn').onclick = openSettings;
+$('settings').addEventListener('click', (e) => {
+  if (e.target.closest('[data-close]')) closeSettings();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeSettings();
+});
+if (IS_EXT) {
+  try {
+    const version = chrome.runtime.getManifest().version;
+    if (version) $('aboutVersion').textContent = tr('about.version', version);
+  } catch (e) { /* manifest not available */ }
+}
+
+// -------------------------------------------------------------- fullscreen
+$('fsBtn').onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch (e) { /* the browser can refuse fullscreen */ }
 };
+document.addEventListener('fullscreenchange', () => {
+  $('fsBtn').classList.toggle('is-on', !!document.fullscreenElement);
+  setTimeout(fitDeck, 80);
+});
+
+$('newBtn').onclick = () => location.reload();
+
+// ------------------------------------------------------------- file drag in
+function dragHasFiles(e) {
+  return !!(e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files'));
+}
+document.addEventListener('dragenter', (e) => {
+  if (!dragHasFiles(e) || $('start').hidden) return;
+  e.preventDefault();
+  document.body.classList.add('is-drag');
+});
+document.addEventListener('dragover', (e) => {
+  if (!dragHasFiles(e) || $('start').hidden) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+});
+document.addEventListener('dragleave', (e) => {
+  if (e.relatedTarget === null) document.body.classList.remove('is-drag');
+});
+document.addEventListener('dragend', () => document.body.classList.remove('is-drag'));
+document.addEventListener('drop', async (e) => {
+  if (!dragHasFiles(e)) return;
+  e.preventDefault();
+  document.body.classList.remove('is-drag');
+  if ($('start').hidden) return;
+  const file = [...e.dataTransfer.files].find((f) => /\.(zip|galex)$/i.test(f.name)) ||
+    e.dataTransfer.files[0];
+  if (file) await loadLocalFile(file);
+});
+
+// Clear the error styling as soon as the user edits the URL.
+$('url').addEventListener('input', () => {
+  const row = $('statusRow');
+  if (!row || !row.classList.contains('is-error')) return;
+  clearStatus();
+});
+
+// ------------------------------------------------------------ small polish
+// A short crossfade whenever the slide image actually changes.
+$('slide').addEventListener('load', () => {
+  const img = $('slide');
+  img.classList.remove('fade-in');
+  void img.offsetWidth;
+  img.classList.add('fade-in');
+});
+
+// Surface audio decode failures instead of failing silently.
+audio.addEventListener('error', () => {
+  if (!S.playing || S.wantTime != null) return;
+  toast(tr('note.audioError'), 'error');
+});
+
+// ------------------------------------------------------- loading + notes
+let loadingMsg = null;
+function setLoading(key, ...args) {
+  loadingMsg = { key, args };
+  const el = $('loading');
+  if (!el) return;
+  el.textContent = tr(key, ...args);
+  el.hidden = false;
+}
+function hideLoading() {
+  loadingMsg = null;
+  const el = $('loading');
+  if (el) el.hidden = true;
+}
+
+function updateSpeedLabels() {
+  [...$('speeds').children].forEach((b) =>
+    b.setAttribute('aria-label', tr('speed.aria', b.dataset.speed)));
+}
+
+// ------------------------------------------------------------------ volume
+const VOL_KEY = 'galex-volume';
+const MUTE_KEY = 'galex-muted';
+
+function readVolume() {
+  let volume = 1;
+  let muted = false;
+  try {
+    const v = localStorage.getItem(VOL_KEY);
+    if (v != null && isFinite(+v)) volume = Math.min(1, Math.max(0, +v));
+    muted = localStorage.getItem(MUTE_KEY) === '1';
+  } catch (e) { /* storage unavailable */ }
+  return { volume, muted };
+}
+
+function persistVolume() {
+  try {
+    localStorage.setItem(VOL_KEY, String(audio.volume));
+    localStorage.setItem(MUTE_KEY, audio.muted ? '1' : '0');
+  } catch (e) { /* ignore */ }
+  if (IS_EXT) {
+    chrome.storage.local.set({ volume: audio.volume, muted: audio.muted })
+      .catch(() => {});
+  }
+}
+
+function syncVolumeUI() {
+  const volume = audio.volume;
+  const muted = audio.muted || volume === 0;
+  const btn = $('muteBtn');
+  if (btn) {
+    btn.classList.toggle('is-muted', muted);
+    btn.classList.toggle('is-low', !muted && volume < 0.5);
+    const label = muted ? tr('volume.unmute') : tr('volume.mute');
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+  }
+  const fill = $('volFill');
+  if (fill) fill.style.width = (muted ? 0 : volume * 100) + '%';
+  const slider = $('volume');
+  if (slider && document.activeElement !== slider)
+    slider.value = String(Math.round(volume * 100));
+}
+
+(function initVolume() {
+  const { volume, muted } = readVolume();
+  audio.volume = volume;
+  audio.muted = muted;
+  syncVolumeUI();
+  if (IS_EXT) {
+    chrome.storage.local.get(['volume', 'muted']).then((o) => {
+      if (!o) return;
+      if (typeof o.volume === 'number')
+        audio.volume = Math.min(1, Math.max(0, o.volume));
+      if (typeof o.muted === 'boolean') audio.muted = o.muted;
+      syncVolumeUI();
+    }).catch(() => {});
+  }
+})();
+
+$('volume').addEventListener('input', (e) => {
+  audio.volume = Math.min(1, Math.max(0, +e.target.value / 100));
+  audio.muted = false;
+  syncVolumeUI();
+  persistVolume();
+});
+$('volume').addEventListener('pointermove', (e) => {
+  const tip = $('volTip');
+  const rect = $('volume').getBoundingClientRect();
+  if (!tip || !rect.width) return;
+  const offset = Math.min(rect.width, Math.max(0, e.clientX - rect.left));
+  tip.hidden = false;
+  tip.textContent = Math.round(offset / rect.width * 100) + '%';
+  tip.style.left = Math.min(rect.width - 12, Math.max(12, offset)) + 'px';
+});
+$('volume').addEventListener('pointerleave', () => { $('volTip').hidden = true; });
+$('muteBtn').onclick = () => {
+  if (audio.muted) {
+    audio.muted = false;
+    if (audio.volume === 0) audio.volume = 0.5;
+  } else {
+    audio.muted = true;
+  }
+  syncVolumeUI();
+  persistVolume();
+};
+audio.addEventListener('volumechange', syncVolumeUI);
+
+// ---------------------------------------------------------------- language
+function applyLanguage() {
+  I.apply();
+  renderConn();
+  renderStatus();
+  if (saveMsg) renderSave();
+  updateSaveSize();
+  updatePrep();
+  updateBuffered();
+  syncPlayBtn();
+  syncVolumeUI();
+  updateSpeedLabels();
+  if (loadingMsg) setLoading(loadingMsg.key, ...loadingMsg.args);
+  if (!$('player').hidden && S.info) updateUI(currentTime());
+  if (IS_EXT) {
+    try {
+      const version = chrome.runtime.getManifest().version;
+      if (version) $('aboutVersion').textContent = tr('about.version', version);
+    } catch (e) { /* manifest not available */ }
+  }
+}
+
+document.querySelectorAll('#langSeg [data-lang]').forEach((x) =>
+  x.classList.toggle('on', x.dataset.lang === I.lang));
+$('langSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lang]');
+  if (!b) return;
+  I.setLang(b.dataset.lang);
+  document.querySelectorAll('#langSeg [data-lang]').forEach((x) =>
+    x.classList.toggle('on', x.dataset.lang === b.dataset.lang));
+  applyLanguage();
+});
