@@ -66,6 +66,10 @@ S._test = { captureAllSlides: () => captureAllSlides(), startFromUrl };
 const I = window.GalexI18n;
 const tr = (...args) => I.t(...args);
 const num = (n) => I.num(n);
+const SKIP_SECONDS_KEY = 'galex-skip-seconds';
+const DEFAULT_SKIP_SECONDS = 15;
+const MAX_SKIP_SECONDS = 3600;
+let skipSeconds = DEFAULT_SKIP_SECONDS;
 const RING_LEN = 2 * Math.PI * 25;
 
 let connMsg = { state: 'idle', key: 'conn.idle' };
@@ -1287,8 +1291,8 @@ $('play').onclick = () => {
     deckSync();
   }
 };
-$('back15').onclick = () => playAt(currentTime() - 15, S.playing);
-$('fwd15').onclick = () => playAt(currentTime() + 15, S.playing);
+$('back15').onclick = () => playAt(currentTime() - skipSeconds, S.playing);
+$('fwd15').onclick = () => playAt(currentTime() + skipSeconds, S.playing);
 $('seek').addEventListener('change', (e) => playAt((e.target.value / 1000) * S.dur, S.playing));
 $('seek').addEventListener('input', (e) => {
   $('seekWrap').style.setProperty('--p', Math.min(100, e.target.value / 10) + '%');
@@ -1301,8 +1305,8 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Space') {
     e.preventDefault();
     $('play').click();
-  } else if (e.code === 'ArrowLeft') playAt(currentTime() - 15, S.playing);
-  else if (e.code === 'ArrowRight') playAt(currentTime() + 15, S.playing);
+  } else if (e.code === 'ArrowLeft') playAt(currentTime() - skipSeconds, S.playing);
+  else if (e.code === 'ArrowRight') playAt(currentTime() + skipSeconds, S.playing);
 });
 
 for (const sp of SPEEDS) {
@@ -1993,6 +1997,7 @@ function applyLanguage() {
   syncPlayBtn();
   syncVolumeUI();
   updateSpeedLabels();
+  updateSkipLabels();
   if (loadingMsg) setLoading(loadingMsg.key, ...loadingMsg.args);
   if (!$('player').hidden && S.info) updateUI(currentTime());
   if (IS_EXT) {
