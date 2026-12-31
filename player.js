@@ -42,6 +42,10 @@ S._test = { captureAllSlides: () => captureAllSlides(), startFromUrl };
 const I = window.GalexI18n;
 const tr = (...args) => I.t(...args);
 const num = (n) => I.num(n);
+const SKIP_SECONDS_KEY = 'galex-skip-seconds';
+const DEFAULT_SKIP_SECONDS = 15;
+const MAX_SKIP_SECONDS = 3600;
+let skipSeconds = DEFAULT_SKIP_SECONDS;
 const RING_LEN = 2 * Math.PI * 25;
 
 let connMsg = { state: 'idle', key: 'conn.idle' };
@@ -1130,8 +1134,8 @@ $('play').onclick = () => {
   if (audio.paused) playAt(currentTime(), true);
   else { audio.pause(); S.playing = false; syncPlayBtn(); deckSync(); }
 };
-$('back15').onclick = () => playAt(currentTime() - 15, S.playing);
-$('fwd15').onclick = () => playAt(currentTime() + 15, S.playing);
+$('back15').onclick = () => playAt(currentTime() - skipSeconds, S.playing);
+$('fwd15').onclick = () => playAt(currentTime() + skipSeconds, S.playing);
 $('seek').addEventListener('change', (e) =>
   playAt(e.target.value / 1000 * S.dur, S.playing));
 $('seek').addEventListener('input', (e) => {
@@ -1143,8 +1147,51 @@ document.addEventListener('keydown', (e) => {
   if ($('player').hidden || S.capturing || e.target.tagName === 'INPUT') return;
   if (!$('settings').hidden) return;
   if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
-  else if (e.code === 'ArrowLeft') playAt(currentTime() + 15, S.playing);
-  else if (e.code === 'ArrowRight') playAt(currentTime() - 15, S.playing);
+  else if (e.code === 'ArrowLeft') playAt(currentTime() + skipSeconds, S.playing);
+  else if (e.code === 'ArrowRight') playAt(currentTime() - skipSeconds, S.playing);
+});
+
+function updateSkipLabels() {
+  const localizedSeconds = num(skipSeconds);
+  const iconFontSize = Math.max(4, 7.6 - Math.max(0, localizedSeconds.length - 2) * 1.2);
+  for (const id of ['backSkipLabel', 'forwardSkipLabel']) {
+    const label = $(id);
+    label.textContent = localizedSeconds;
+    label.setAttribute('font-size', String(iconFontSize));
+  }
+  $('back15').setAttribute('aria-label', tr('aria.back', localizedSeconds));
+  $('back15').title = tr('aria.back', localizedSeconds);
+  $('fwd15').setAttribute('aria-label', tr('aria.forward', localizedSeconds));
+  $('fwd15').title = tr('aria.forward', localizedSeconds);
+  $('footJumpLabel').textContent = tr('foot.jump', localizedSeconds);
+  $('shortcutJumpLabel').textContent = tr('shortcut.jump', localizedSeconds);
+}
+
+function setSkipSeconds(value, persist = true) {
+  if (!Number.isFinite(value)) return false;
+  skipSeconds = Math.round(Math.min(MAX_SKIP_SECONDS, Math.max(1, value)));
+  $('skipSeconds').value = String(skipSeconds);
+  updateSkipLabels();
+  if (persist) {
+    try { localStorage.setItem(SKIP_SECONDS_KEY, String(skipSeconds)); } catch (e) { /* private mode */ }
+  }
+  return true;
+}
+
+let savedSkipSeconds = null;
+try { savedSkipSeconds = Number(localStorage.getItem(SKIP_SECONDS_KEY)); } catch (e) { /* ignore */ }
+if (Number.isInteger(savedSkipSeconds) && savedSkipSeconds >= 1 && savedSkipSeconds <= MAX_SKIP_SECONDS)
+  setSkipSeconds(savedSkipSeconds, false);
+else
+  setSkipSeconds(DEFAULT_SKIP_SECONDS, false);
+
+$('skipSeconds').addEventListener('change', (e) => {
+  const input = e.target;
+  if (!input.value.trim()) {
+    setSkipSeconds(skipSeconds, false);
+    return;
+  }
+  setSkipSeconds(Number(input.value));
 });
 
 for (const sp of SPEEDS) {
@@ -1772,6 +1819,7 @@ function applyLanguage() {
   syncPlayBtn();
   syncVolumeUI();
   updateSpeedLabels();
+  updateSkipLabels();
   if (loadingMsg) setLoading(loadingMsg.key, ...loadingMsg.args);
   if (!$('player').hidden && S.info) updateUI(currentTime());
   if (IS_EXT) {
