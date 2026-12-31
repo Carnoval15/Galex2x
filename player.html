@@ -34,6 +34,7 @@
         <path d="M4.6 9.5A8 8 0 1 1 4 13.5" />
         <path d="M4.2 4.8v4.9h4.9" />
         <text
+          id="backSkipLabel"
           x="12"
           y="15.6"
           text-anchor="middle"
@@ -58,6 +59,7 @@
         <path d="M19.4 9.5A8 8 0 1 0 20 13.5" />
         <path d="M19.8 4.8v4.9h-4.9" />
         <text
+          id="forwardSkipLabel"
           x="12"
           y="15.6"
           text-anchor="middle"
@@ -913,7 +915,7 @@
         <span data-i18n="foot.text">Galex2x · کلاس ضبط‌شدهٔ Adobe Connect با سرعت دلخواه</span>
         <span class="foot-keys"
           ><kbd>Space</kbd> <span data-i18n="foot.play">پخش/توقف</span> <i></i> <kbd>←</kbd
-          ><kbd>→</kbd> <span data-i18n="foot.jump">پرش ۱۵ ثانیه‌ای</span></span
+          ><kbd>→</kbd> <span id="footJumpLabel">پرش ۱۵ ثانیه‌ای</span></span
         >
       </footer>
     </div>
@@ -963,12 +965,29 @@
         </div>
 
         <div class="set-section">
+          <h3 data-i18n="set.playback">پخش</h3>
+          <div class="set-row">
+            <label for="skipSeconds" data-i18n="skip.label">مدت پرش (ثانیه)</label>
+            <input
+              id="skipSeconds"
+              type="number"
+              min="1"
+              max="3600"
+              step="1"
+              value="15"
+              inputmode="numeric"
+              dir="ltr"
+            />
+          </div>
+        </div>
+
+        <div class="set-section">
           <h3 data-i18n="set.shortcuts">کلیدهای میان‌بر</h3>
           <div class="set-row">
             <span data-i18n="shortcut.play">پخش / توقف</span><kbd>Space</kbd>
           </div>
           <div class="set-row">
-            <span data-i18n="shortcut.jump">پرش ۱۵ ثانیه‌ای</span
+            <span id="shortcutJumpLabel">پرش ۱۵ ثانیه‌ای</span
             ><span class="keys"><kbd>→</kbd><kbd>←</kbd></span>
           </div>
           <div class="set-row">
