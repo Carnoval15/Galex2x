@@ -825,6 +825,84 @@ body.is-loading .hint {
   animation: rise 0.5s var(--ease-out) both;
 }
 
+.player-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+.player-workspace.notes-collapsed { grid-template-columns: minmax(0, 1fr); }
+.player-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.notes-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition: padding 0.2s, border-radius 0.2s;
+}
+.notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.notes-head h2 { font-size: 14px; font-weight: 700; color: var(--text); }
+.notes-body { display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; padding-top: 12px; }
+.notes-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.notes-font-size { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 11.5px; }
+.notes-font-size select {
+  min-width: 72px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+}
+.notes-bullets { height: 34px; gap: 6px; padding-inline: 9px; font-size: 11.5px; }
+.notes-bullets .ico { width: 16px; height: 16px; }
+.notes-editor {
+  flex: 1;
+  min-height: 100px;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  outline: none;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: 'Vazirmatn', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.notes-editor:focus { border-color: var(--border-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+.notes-editor:empty::before { content: attr(placeholder); color: var(--text-3); pointer-events: none; }
+.notes-editor ul { margin-block: 0.5em; padding-inline-start: 22px; list-style: disc; }
+.notes-panel.is-collapsed { align-items: center; padding: 8px; }
+.notes-panel.is-collapsed .notes-head { justify-content: center; padding: 0; border: 0; }
+.notes-panel.is-collapsed { display: none; }
+.notes-panel.is-collapsed .notes-head h2,
+.notes-panel.is-collapsed .notes-body,
+.notes-panel .ico-notes-expand { display: none; }
+.notes-panel.is-collapsed .ico-notes-expand { display: block; }
+.notes-panel.is-collapsed .ico-notes-collapse { display: none; }
+.save-actions { display: flex; align-items: center; gap: 8px; }
+.notes-open-btn { flex: none; }
+
 .stage-shell {
   flex: 1;
   min-height: 0;
@@ -1642,6 +1720,23 @@ body.is-player .foot { display: none; }
   .conn { padding: 4px 8px; }
   .foot-keys { display: none; }
   .transport { padding: 12px 12px 8px; }
+  .player-workspace { position: relative; display: block; }
+  .player-main { height: 100%; }
+  .notes-panel {
+    display: flex;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 8;
+    width: min(320px, calc(100% - 48px));
+    background: var(--surface-solid);
+  }
+  .notes-panel.is-collapsed {
+    display: flex;
+    inset-block: 8px auto;
+    width: 44px;
+    height: 44px;
+  }
 }
 
 /* Medium transport: the three-button group stays centred, the side groups
@@ -1659,7 +1754,7 @@ body.is-player .foot { display: none; }
   .transport-group { grid-area: transport; justify-self: center; }
   .speed-group { grid-area: speed; justify-self: end; }
   .trim-switch { grid-area: trim; justify-self: start; margin: 0; }
-  .save-btn { grid-area: save; justify-self: end; }
+  .save-actions { grid-area: save; justify-self: end; }
 }
 
 @container (max-width: 619px) {
@@ -1678,7 +1773,8 @@ body.is-player .foot { display: none; }
   .speeds button { flex: 1; min-width: 0; }
   .volume-group { justify-self: start; }
   .trim-switch { justify-self: end; }
-  .save-btn { justify-self: stretch; width: 100%; }
+  .save-actions { justify-self: stretch; width: 100%; }
+  .save-btn { flex: 1; }
 }
 
 @media (max-width: 620px) {

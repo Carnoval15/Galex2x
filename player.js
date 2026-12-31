@@ -1143,8 +1143,36 @@ $('seek').addEventListener('input', (e) => {
 });
 $('seek').addEventListener('pointermove', (e) => updateSeekTip(e.clientX));
 $('seek').addEventListener('pointerleave', () => updateSeekTip());
+
+function setNotesCollapsed(collapsed) {
+  $('playerWorkspace').classList.toggle('notes-collapsed', collapsed);
+  $('notesPanel').classList.toggle('is-collapsed', collapsed);
+  const toggle = $('notesToggle');
+  const label = tr(collapsed ? 'notes.restore' : 'notes.minimize');
+  toggle.setAttribute('aria-expanded', String(!collapsed));
+  toggle.setAttribute('aria-label', label);
+  toggle.title = label;
+  $('notesOpenBtn').hidden = !collapsed || window.matchMedia('(max-width: 760px)').matches;
+}
+
+setNotesCollapsed(window.matchMedia('(max-width: 760px)').matches);
+$('notesToggle').addEventListener('click', () =>
+  setNotesCollapsed(!$('notesPanel').classList.contains('is-collapsed')));
+$('notesOpenBtn').addEventListener('click', () => setNotesCollapsed(false));
+window.matchMedia('(max-width: 760px)').addEventListener('change', () =>
+  setNotesCollapsed($('notesPanel').classList.contains('is-collapsed')));
+$('notesFontSize').addEventListener('change', (e) => {
+  $('notesEditor').style.fontSize = e.target.value + 'px';
+});
+$('notesBullets').addEventListener('mousedown', (e) => e.preventDefault());
+$('notesBullets').addEventListener('click', () => {
+  $('notesEditor').focus();
+  document.execCommand('insertUnorderedList');
+});
+
 document.addEventListener('keydown', (e) => {
-  if ($('player').hidden || S.capturing || e.target.tagName === 'INPUT') return;
+  if ($('player').hidden || S.capturing || e.target.tagName === 'INPUT' ||
+      $('notesPanel').contains(e.target)) return;
   if (!$('settings').hidden) return;
   if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
   else if (e.code === 'ArrowLeft') playAt(currentTime() + skipSeconds, S.playing);
@@ -1820,6 +1848,7 @@ function applyLanguage() {
   syncVolumeUI();
   updateSpeedLabels();
   updateSkipLabels();
+  setNotesCollapsed($('notesPanel').classList.contains('is-collapsed'));
   if (loadingMsg) setLoading(loadingMsg.key, ...loadingMsg.args);
   if (!$('player').hidden && S.info) updateUI(currentTime());
   if (IS_EXT) {
