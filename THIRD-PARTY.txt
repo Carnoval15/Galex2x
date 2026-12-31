@@ -1,0 +1,5 @@
+Galex2x bundles ffmpeg.wasm (@ffmpeg/core 0.12.10, lib/ffmpeg-core.js and
+lib/ffmpeg-core.wasm) to decode class audio in the browser.
+FFmpeg is licensed under the LGPL/GPL; see https://ffmpeg.org/legal.html
+and https://github.com/ffmpegwasm/ffmpeg.wasm for source and license texts.
+All other code in this extension is original Galex2x code.

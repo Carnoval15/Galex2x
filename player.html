@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galex2x</title>
+<link rel="icon" href="icons/icon48.png">
+<script>
+window.addEventListener('error', function (e) {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:auto 12px 12px 12px;z-index:9999;background:#5a1616;color:#fff;padding:12px;border-radius:10px;font:13px Tahoma;direction:rtl';
+  d.textContent = 'خطا: ' + (e.message || e.type);
+  document.body && document.body.appendChild(d);
+});
+</script>
+<link rel="stylesheet" href="player.css">
+</head>
+<body>
+<header id="topbar">
+  <img class="logo" src="icons/icon128.png" alt="Galex2x" width="64" height="64">
+  <div class="tag">کلاس ضبط‌شدهٔ دانشگاه، با سرعت خودت</div>
+</header>
+
+<section id="start">
+  <label for="url">لینک کلاس ضبط‌شده رو بچسبون:</label>
+  <div class="row">
+    <input id="url" type="url" dir="ltr" placeholder="https://connect.example.org/recording/">
+    <button id="go">پخش با ۲ برابر</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="light"> حالت کم‌مصرف برای لینک کلاس (صدا و اسلاید، بدون اشتراک صفحه)</label>
+  <div class="hint">
+    لینک ضبط Adobe Connect یا لینک مستقیم فایل ZIP
+    &nbsp;·&nbsp; یا فایل آفلاین Galex2x یا ZIP ضبط رو باز کن:
+    <label class="filelink">انتخاب فایل<input id="zipfile" type="file" accept=".zip,.galex" hidden></label>
+  </div>
+  <div id="status" class="status"></div>
+  <div class="bar" id="barwrap" hidden><div id="bar"></div></div>
+</section>
+
+<section id="player" hidden>
+  <div id="stage">
+    <iframe id="deck" hidden></iframe>
+    <img id="slide" alt="">
+    <img id="screen" alt="" hidden>
+    <div id="card"></div>
+    <canvas id="board" width="1280" height="960"></canvas>
+    <div id="loading" hidden>در حال آماده‌سازی…</div>
+  </div>
+  <div id="seekrow">
+    <span id="tcur" dir="ltr">0:00</span>
+    <input id="seek" type="range" min="0" max="1000" value="0">
+    <span id="ttot" dir="ltr">0:00</span>
+  </div>
+  <div id="controls">
+    <button id="play" class="big">▶</button>
+    <button id="saveClass">دانلود آفلاین <span id="saveSize"></span></button>
+    <button id="back15">۱۵ ثانیه عقب</button>
+    <button id="fwd15">۱۵ ثانیه جلو</button>
+    <div id="speeds"></div>
+    <label class="chk"><input type="checkbox" id="trim" checked> حذف استراحت‌ها</label>
+    <span id="torig" class="prep"></span>
+    <span id="prep" class="prep"></span>
+  </div>
+  <div id="saveRow" class="note">
+    <span id="saveStatus" role="status"></span>
+    <button id="cancelSave" hidden>لغو دانلود</button>
+  </div>
+  <div id="note" class="note"></div>
+</section>
+
+<audio id="audio" preload="auto"></audio>
+<script type="module" src="player.js"></script>
+</body>
+</html>
