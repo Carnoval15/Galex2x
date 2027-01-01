@@ -125,3 +125,7 @@
 **GAL0X** ✦
 
 </div>
+
+## لایسنس
+
+این پروژه تحت مجوز [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) منتشر شده است و Anthropic و Claude از شمول این مجوز مستثنا هستند.
