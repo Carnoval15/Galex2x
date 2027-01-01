@@ -98,6 +98,18 @@
         <path d="M14 10.2a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.2-1.2" />
       </symbol>
       <symbol
+        id="i-notes"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M5 4.5h14v15H5z" />
+        <path d="M8 9h8M8 12h8M8 15h5" />
+      </symbol>
+      <symbol
         id="i-file"
         viewBox="0 0 24 24"
         fill="none"
@@ -898,18 +910,7 @@
                     data-i18n-aria="notes.restore"
                     data-i18n-title="notes.restore"
                   >
-                    <svg
-                      class="ico"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.7"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M5 4.5h14v15H5z" />
-                      <path d="M8 9h8M8 12h8M8 15h5" />
-                    </svg>
+                    <svg class="ico"><use href="#i-notes" /></svg>
                     <span data-i18n="notes.open">یادداشت‌ها</span>
                   </button>
                 </div>
@@ -950,6 +951,7 @@
               >
                 <svg class="ico ico-notes-collapse"><use href="#i-shrink" /></svg>
                 <svg class="ico ico-notes-expand"><use href="#i-expand" /></svg>
+                <svg class="ico ico-notes-open"><use href="#i-notes" /></svg>
               </button>
             </header>
             <div id="notesBody" class="notes-body">

@@ -1208,7 +1208,8 @@ body.is-loading .hint {
 }
 .notes-panel.is-collapsed .notes-head h2,
 .notes-panel.is-collapsed .notes-body,
-.notes-panel .ico-notes-expand {
+.notes-panel .ico-notes-expand,
+.notes-panel .ico-notes-open {
   display: none;
 }
 .notes-panel.is-collapsed .ico-notes-expand {
@@ -2443,8 +2444,22 @@ body.is-player .foot {
     height: 44px;
     align-items: center;
     justify-content: center;
-    padding: 8px;
+    padding: 0;
     border-radius: 12px;
+  }
+  .notes-panel.is-collapsed .notes-head {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+  }
+  .notes-panel.is-collapsed .ico-notes-expand {
+    display: none;
+  }
+  .notes-panel.is-collapsed .ico-notes-open {
+    display: block;
   }
 }
 
